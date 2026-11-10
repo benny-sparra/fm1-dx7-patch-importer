@@ -96,7 +96,9 @@ export function Fm1BankSelectionDialog({
               ? 'midi.sysexWarningTitle'
               : sendsBank
                 ? 'dialogs.bankTitle'
-                : 'dialogs.bankSmk37Title',
+                : firmwareKind === 'dx747'
+                  ? 'dialogs.bankDx747Title'
+                  : 'dialogs.bankSmk37Title',
           )}
         </DialogTitle>
         <DialogCloseButton
@@ -202,7 +204,7 @@ export function Fm1BankSelectionDialog({
           <Button
             aria-disabled={isSending || undefined}
             autoFocus
-            className={isSending ? 'barber-pole' : undefined}
+            className={isSending ? 'barber-pole tape-loader' : undefined}
             onClick={() => {
               if (!isSending) onSend()
             }}

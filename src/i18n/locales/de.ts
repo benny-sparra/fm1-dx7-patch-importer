@@ -22,6 +22,7 @@ export default {
       'Die Open-Firmware von M-VAVE ignoriert DX7-Bänke, das Senden dieser Bank ändert ihre Projekte also nicht.',
     bankSmk37Title:
       'Das SMK-37 würde eine Bank über seine Presets speichern, deshalb wird keine gesendet',
+    bankDx747Title: 'DX747 nimmt keine Bank über MIDI an, deshalb wird keine gesendet',
     bankFeluccaNote:
       'Felucca ignoriert DX7-Bänke, das Senden dieser Bank ändert ihre Presets also nicht.',
     bankFeluccaOrSloopNote:
@@ -517,6 +518,10 @@ export default {
     fixedFrequencyEntry: 'Frequenz (Hz)',
     ratioEntryInvalid: 'Gib das Verhältnis als Zahl ein, etwa 3,5.',
     fixedFrequencyEntryInvalid: 'Gib die Frequenz in Hertz ein, etwa 440.',
+    ratioScopeHint:
+      'Zur Seite ziehen, um das Verhältnis zu ändern. Halte Umschalt, um Fein zu ändern.',
+    frequencyScopeHint:
+      'Zur Seite ziehen, um die Frequenz zu ändern. Halte Umschalt für kleinere Schritte.',
     keyboardScaling: 'Tastaturskalierung',
     breakpoint: 'Trennpunkt',
     left: 'Links',
@@ -567,6 +572,8 @@ export default {
     envelopeRate: '{{title}}, Rate {{point}}',
     envelopeLevel: '{{title}}, Level {{point}}',
     chooseAlgorithm: 'Algorithmus {{number}}. Algorithmus wählen',
+    algorithmWireframe: '3D-Drahtmodell',
+    algorithmWireframeView: 'Algorithmus {{number}} als Drahtmodell. Mit den Pfeiltasten drehen.',
     algorithmNumber: 'Algorithmus {{number}}',
     operatorSummary: 'Operator {{number}}, {{role}}',
     operatorSummaryWithAudition: 'Operator {{number}}, {{role}}, {{audition}}',
@@ -576,7 +583,7 @@ export default {
     copyOperatorAction: 'Operator {{number}} kopieren',
     pasteOperatorAction: 'Operator {{source}} einfügen',
     pasteOperatorFromPatchAction: 'Operator {{source}} aus „{{patch}}“ einfügen',
-    pasteOperatorEmpty: 'Einfügen (zuerst einen Operator oder seine Hüllkurve kopieren)',
+    pasteOperatorEmpty: 'Einfügen',
     copyEnvelopeAction: 'Hüllkurve von Operator {{number}} kopieren',
     pasteEnvelopeAction: 'Hüllkurve von Operator {{source}} einfügen',
     pasteEnvelopeFromPatchAction: 'Hüllkurve von Operator {{source}} aus „{{patch}}“ einfügen',
@@ -670,6 +677,7 @@ export default {
     },
     startFm1: 'Öffne jetzt GLOBE auf dem FM1, wähle Export und dann eine Bank.',
     startPatch: 'Sende jetzt den Sound als DX7-Single-Voice-Dump.',
+    receiving: 'Empfang läuft …',
     listening: 'Abgehört wird „{{input}}“. Der Editor sendet nichts.',
     noMidi: 'MIDI ist offline. Schalte es online, um zuzuhören.',
     noInput: 'Wähle das Gerät, das die Sounds sendet, als Monitoring-Eingang.',
@@ -874,6 +882,22 @@ export default {
     openFailed:
       'Das Umwandeln in FM konnte nicht geöffnet werden. Lade die Seite neu und versuche es erneut.',
   },
+  smk37Write: {
+    menuItem: 'Auf den SMK-37 schreiben…',
+    title: '{{slot}} „{{patch}}“ auf den SMK-37 schreiben?',
+    step: 'Wähle am SMK-37 zuerst auf seinem Synth-Bildschirm, wo BANK A–D steht, das Preset, das ersetzt werden soll.',
+    warning:
+      'Das ersetzt dieses Preset dauerhaft. Der SMK-37 kann seine Presets nicht sichern, daher lässt sich das nicht rückgängig machen.',
+    action: 'Sound schreiben',
+    writing: 'Wird geschrieben…',
+    noOutput: 'Wähle den SMK-37 als MIDI-Ausgang und versuche es erneut.',
+    sysexUnavailable: 'Erlaube SysEx beim Einschalten von MIDI und versuche es erneut.',
+    failed:
+      'Der Sound wurde nicht geschrieben. Prüfe, ob der SMK-37 verbunden ist, und versuche es erneut.',
+    written: '„{{patch}}“ wurde auf den SMK-37 geschrieben.',
+    openFailed:
+      'Das Schreiben auf den SMK-37 konnte nicht geöffnet werden. Lade die Seite neu und versuche es erneut.',
+  },
   fm1VaSend: {
     title: '{{bank}} an den FM1 senden',
     help: 'Schreibt {{bank}} über eine der Presetbänke des FM1. Nur Sounds, die sich unterscheiden, werden geschrieben.',
@@ -945,8 +969,7 @@ export default {
     alreadyAdded: '„{{patch}}“ ist schon in den Favoriten.',
     addFailed: 'Der Sound konnte nicht zu den Favoriten hinzugefügt werden.',
     empty: 'Noch keine Favoriten',
-    emptyHelp:
-      'Wähle das Herz an einem Sound oder ziehe einen Sound auf Favoriten, um ihn hier zu behalten. Favoriten lassen sich als Bank an den FM1 senden.',
+    emptyHelp: 'Wähle das Herz an einem Sound, um ihn hinzuzufügen.',
     sendTitle: 'Die ersten 32 Favoriten als Bank senden und Zielbank am FM1 wählen',
     addFirst: 'Füge einen Favoriten hinzu, bevor du Favoriten sendest',
     initNote:
@@ -1050,6 +1073,7 @@ export default {
       'Unabhängiges Open-Source-Projekt. Nicht mit M-VAVE oder Yamaha verbunden oder von ihnen unterstützt.',
   },
   settings: {
+    screenSaver: 'Bildschirmschoner',
     description: 'Wähle Oberflächensprache, MIDI-Ports und Kanäle.',
     output: 'Ausgang',
     inputMonitor: 'Monitoring-Eingang',
@@ -1059,6 +1083,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca oder SLOOP {{identity}}',
     firmwareNeedsInput:
@@ -1101,17 +1126,13 @@ export default {
     },
     steps: {
       connectTitle: 'FM1 verbinden',
-      connectBody:
-        'Schließe den FM1 an und aktiviere MIDI online. Beim ersten Mal fragt der Browser, ob er MIDI erlauben soll.',
+      connectBody: 'Schließe den FM1 an, schalte MIDI online und erlaube MIDI.',
       playTitle: 'Anhören und bearbeiten',
-      playBody:
-        'Klicke auf einen Sound, um ihn auf dem FM1 zu hören. Ein Doppelklick öffnet den Voice-Editor; speichere, um deine Änderungen zu behalten.',
+      playBody: 'Klicke einen Sound zum Anhören. Doppelklick zum Bearbeiten.',
       sendTitle: 'An FM1 senden',
-      sendBody:
-        'Sende eine ganze Bank über ihre Kopfzeile und wähle dann, wo sie auf dem FM1 landet.',
+      sendBody: 'Sende eine Bank über ihre Kopfzeile und wähle ihr Ziel am FM1.',
       backupTitle: 'Sicherung anlegen',
-      backupBody:
-        'Der FM1 kann seine Bänke nicht zurücksenden, deshalb sind die Bänke hier die einzige Kopie. Lade über die Bibliotheksaktionen eine Sicherung herunter.',
+      backupBody: 'Nur hier liegen die Bänke. Sichere sie über Bibliotheksaktionen.',
     },
     firmwareTitle: 'Baud Girl (FM-1+VA)',
     firmwareBody:
@@ -1127,11 +1148,14 @@ export default {
     blackGreen: 'Schwarz-Grün',
     coolGray: 'Kühlgrau',
     whiteBlue: 'Weiß-Blau',
+    pink: 'Pink',
     smkWhite: 'Weiß',
   },
   editor: {
     selectedVoiceNotice:
       'Auf V16 geht dieser Sound an die am FM1 gewählte Voice. Änderungen erklingen nur auf Kanal 1 oder All live; zum Hören wähle die Voice auf Kanal {{channel}}.',
+    dx747Notice:
+      'Auf DX747 geht dieser Sound an den Part auf Kanal {{channel}}. Hat kein Part diesen Kanal, passiert nichts.',
     effectsSharedNotice:
       'Auf V16 teilen sich alle acht Voices die Effekte des FM1; sie gehören nicht zu diesem Sound. Kehre zur Bibliothek zurück und öffne Effekte, um sie zu ändern oder abzurufen. Drücke am FM1 SAVE und wähle Globe, um sie zu behalten.',
     back: 'Zurück zu den Bänken',
@@ -1171,9 +1195,7 @@ export default {
     save: 'In Bibliothek speichern',
     moreSave: 'Weitere Speicheroptionen',
     resend: 'Erneut an FM1 senden',
-    resendHelp: 'Aktuelle Editor-Einstellungen erneut senden.',
     revert: 'Gespeicherten Stand laden',
-    revertHelp: 'Änderungen verwerfen und den gespeicherten Sound wiederherstellen.',
     compare: 'Mit gespeichertem Stand vergleichen',
     showNotice: 'FM1-Hinweis anzeigen',
     compareShort: 'Vergleichen',
@@ -1283,6 +1305,9 @@ export default {
     officialOpenBadgeLabel: 'Open-Firmware von M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'Auf dem FM1 läuft die Open-Firmware von M-VAVE, {{release}}, eine Groovebox mit acht Spuren. Ein Sound, den du anklickst oder bearbeitest, geht an die Spur auf dem Notenkanal, wenn diese Spur DX7 spielt. DX7-Bänke ignoriert sie, und die Effektregler senden nichts, da sie diese als Änderungen an ihren Spuren verstehen würde.',
+    dx747BadgeLabel: 'DX747-Firmware, {{release}}',
+    dx747BadgeTitle:
+      'Auf dem FM1 läuft DX747, {{release}}: bis zu acht Parts, jeder auf einem eigenen Kanal. Ein Sound, den du anklickst oder bearbeitest, geht an den Part auf dem Notenkanal. Banken nimmt die Firmware nicht an, und der Editor sendet weder Program Change noch Effektregler.',
     smk37BadgeLabel: 'SMK-37-Firmware von M-VAVE, {{release}}',
     smk37BadgeTitle:
       'Ein SMK-37-Keyboard von M-VAVE, {{release}}. Sounds erreichen es als ungespeicherte Änderungen.',
@@ -1629,5 +1654,9 @@ export default {
       'Spur {{track}} spielt {{engine}} und kann keinen Sound aufnehmen, deshalb wurde nichts gesendet. Stelle Spur {{track}} am FM1 auf DX7, oder wähle den Notenkanal einer Spur, die DX7 spielt.',
     unread:
       'Der FM1 hat nicht gemeldet, welche Engine Spur {{track}} spielt, deshalb wurde der Sound nicht gesendet. Prüfe, ob der FM1 verbunden ist, und versuche es dann erneut.',
+  },
+  attract: {
+    pressAnyKey: 'BELIEBIGE TASTE DRÜCKEN',
+    switchOff: 'Den Bildschirmschoner schaltest du unter Einstellungen ⋮ aus',
   },
 } as const

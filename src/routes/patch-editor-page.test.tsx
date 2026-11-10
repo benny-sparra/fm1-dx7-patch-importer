@@ -131,6 +131,32 @@ describe('PatchEditorPage MIDI paths', () => {
     expect(screen.getByText(note)).toBeTruthy()
   })
 
+  it('says on DX747 which part the patch reaches, naming the note channel', () => {
+    setup({ channel: 12, firmware: { identity: 'FM-1_8747747', kind: 'dx747' } })
+
+    expect(
+      screen.getByText(
+        'On DX747 this goes to the part on channel 12. If no part has that channel, nothing happens.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show FM1 note' })).toBeTruthy()
+  })
+
+  it('says which part the patch reaches on DX747 in German', async () => {
+    await setLocale('de')
+    try {
+      setup({ channel: 12, firmware: { identity: 'FM-1_8747747', kind: 'dx747' } })
+
+      expect(
+        screen.getByText(
+          'Auf DX747 geht dieser Sound an den Part auf Kanal 12. Hat kein Part diesen Kanal, passiert nichts.',
+        ),
+      ).toBeTruthy()
+    } finally {
+      await setLocale('en-GB')
+    }
+  })
+
   it('offers no note button on firmware with nothing to say', () => {
     setup()
 
@@ -890,7 +916,7 @@ describe('PatchEditorPage operator copy and paste', () => {
 
     await user.click(screen.getByRole('button', { name: 'Operator 1 actions' }))
     const paste = screen.getByRole('menuitem', {
-      name: 'Paste (copy an operator or its envelope first)',
+      name: 'Paste',
     }) as HTMLButtonElement
 
     expect(paste.disabled).toBe(true)
@@ -1171,6 +1197,25 @@ describe('PatchEditorPage typed frequency', () => {
     expect(knob('Coarse')).toBe('0')
     expect(knob('Fine')).toBe('0')
     expect((screen.getByRole('textbox', { name: 'Ratio' }) as HTMLInputElement).value).toBe('0.50')
+  }, 15_000)
+
+  it('sets Coarse by dragging the scope and undoes the drag as a single step', async () => {
+    const user = userEvent.setup()
+    const { midi } = await setupLive()
+    vi.mocked(midi.sendParameter).mockClear()
+    const scope = screen.getByTestId('oscillator-scope-drag')
+
+    fireEvent.pointerDown(scope, { clientX: 100, pointerId: 1 })
+    fireEvent.pointerMove(scope, { clientX: 112, pointerId: 1 })
+    fireEvent.pointerMove(scope, { clientX: 136, pointerId: 1 })
+    fireEvent.pointerUp(scope, { clientX: 136, pointerId: 1 })
+
+    expect(knob('Coarse')).toBe('3')
+    expect(midi.sendParameter).toHaveBeenCalledWith(coarseIndex, 3)
+
+    await user.keyboard('{Meta>}z{/Meta}')
+
+    expect(knob('Coarse')).toBe('0')
   }, 15_000)
 
   it('takes hertz once the operator is in fixed mode', async () => {

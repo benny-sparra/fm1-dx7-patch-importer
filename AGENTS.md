@@ -123,7 +123,7 @@ open everything an earlier release could have saved.
   versioned workspace record (`StoredPatchLibrary`) and saved bank (`NamedBank`) shapes; the
   backup file in `src/lib/workspace-backup.ts`, which users keep outside the browser and which is
   versioned separately from the storage records; and `localStorage` keys such as `fm1-language`,
-  `fm1-colourway`, `smk37-colourway` (the SMK-37's finish, kept apart from the FM1's), `fm1-last-backup`, `fm1-v16-effects` (the current shared V16 effects, version
+  `fm1-colourway`, `smk37-colourway` (the SMK-37's finish, kept apart from the FM1's), `fm1-last-backup`, `fm1-attract-mode` (the screen saver switch, `off` or `on`, read as on when missing or anything else), `fm1-v16-effects` (the current shared V16 effects, version
   1), and `fm1-voice-setup` (V16's Voice setup: a version 1 record
   of the "Play several Voices" switch and each of eight Voices' preset and channel), and the MIDI port and help-dialog keys. Do not rename,
   remove, or repurpose any of them. A patch's share link (`#p=`, `src/lib/patch-share-link.ts`) is
@@ -259,9 +259,19 @@ open everything an earlier release could have saved.
 - The SMK-37's own firmware (`smk37`, run of 2026-11-03 on V015,
   `docs/hardware-runs/smk37-2026-11-03.md`) saves a DX7 single-voice dump over its selected
   preset, survives a power cycle, and has no bank export to back its presets up, so its profile
-  lists `parameterChanges` alone: no dump of any kind, no Program Change (ignored), no effect
-  controllers (CC 0–1 and 70–71 on channel 2 did nothing), and no vendor command but the identity
-  query. Every other family lists `bankDumps`, so only the SMK-37 is refused a bank.
+  lists `parameterChanges` and, on V015 alone, `selectedPresetWrite`: no bank, no dump but the
+  one **Write to SMK-37…** sends, no Program Change (ignored), no effect controllers (CC 0–1 and
+  70–71 on channel 2 did nothing), and no vendor command but the identity query.
+  The run of 2026-11-08 (`docs/hardware-runs/smk37-2026-11-08.md`) found no reply to the DX7 dump
+  requests and no Program Change or Bank Select that moves its preset, so the editor can neither
+  read a preset back nor choose which one a dump replaces. **Write to SMK-37…**, in an FM slot's
+  ⋮ menu where the profile offers `selectedPresetWrite` (the owner's choice, 2026-11-08), opens
+  `WriteSmk37PatchDialog`, which asks the user to select the preset on the keyboard's synth
+  screen (BANK A–D, not the controller **Preset-n** on its home and GLOBE screens), warns in
+  `danger` that it cannot be undone, and only then sends one single-voice dump through
+  `useSmk37PresetWrite`, a lazy hook outside `useMidi` that takes its turn on the transfer
+  queue through `queueEffectOrder`, so the entry pays nothing for it. Another release gets it only after its own
+  run. Every other family but DX747 lists `bankDumps`, so only the SMK-37 and DX747 are refused a bank.
   `sendsBankTo` (in the profile module) also refuses a bank to an output named `SMK` while the
   firmware is checking or unidentified, since an input on another device leaves the SMK-37
   unanswered. `useMidi.sendBank` returns `unsupported` without sending, and **Send to FM1** opens
@@ -366,6 +376,23 @@ open everything an earlier release could have saved.
   mute and solo go the same way, as a dump whose silenced operators' output levels are 0, set in
   the copy sent and never in the patch; every whole-voice sync carries them. The engine names
   (DX7, 303, 808, PSG, PLUCK, SAMPLER) are printed on the FM1 and stay in English.
+- DX747 (Esben von Buchwald's eight-part multitimbral DX7 firmware, built on Official Open's
+  code; `docs/dx747-research.md`) answers the identity query `FM-1_8747747`, which the editor
+  matches exactly and before Official Open's pattern. That pattern covers `FM-1_8` and six digits
+  from 000000 to 000999 only, so any other `FM-1_8` name is unidentified, since nothing says how a
+  later DX747 will number itself. The identity carries no release, so the badge and the firmware
+  setting show the name as reported, as FM-1+VA's do. Its profile lists `parameterChanges` and
+  `singleVoiceDumps` and nothing else: a part is addressed by its own MIDI channel, and a dump or
+  a parameter change on the note channel edits that part's framed layer, as an unsaved edit and
+  nothing when no part has that channel, which the editor cannot see and says in a notice (the
+  voice editor's `editor.dx747Notice`). It drops a bank dump, so **Send to FM1** opens the
+  title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a Program
+  Change loads a library voice the editor does not know, so none is sent. The editor sends no new
+  message for it: none of DX747's own vendor commands (23–31) and no `F0 7D 46 4D` command
+  (`trackEngineRead` is not listed, so not even command 0) is sent, and they stay **Dangerous /
+  excluded** until the owner approves each here. This is Likely, from DX747's source (v0.1 beta,
+  read 2026-11-06), and **Needs hardware test**: the runs listed in
+  `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
 - Of FM-1+VA's own `F0 43 00 7D` commands, the editor may send only the preset read,
   `7D 10 <slot>` (`readFm1VaPreset` in `src/lib/fm1-va-preset-read.ts`, approved 2026-10-02),
   and only while the profile's `presetRead` allows it: FM-1+VA from `FM-1_079`, the release that
@@ -415,8 +442,9 @@ open everything an earlier release could have saved.
   while the FM1 plays the preset it edits: a slot in banks A–D, whose stored preset it has read
   with `7D 10` and found marked Virtual Analog, because an FM preset takes CC 70–78 as its own
   Envelope, LFO, and Brightness. Without that read, or when it fails, the editor stays local.
-- Send a patch as a DX7 single-voice dump only to firmware identified as M-VAVE's
-  (the profile's `singleVoiceDumps`). FM-1+VA writes a dump straight over the selected stored
+- Send a patch as a DX7 single-voice dump only to firmware whose profile lists
+  `singleVoiceDumps`: M-VAVE's, Official Open, and DX747, which hold it as an unsaved edit.
+  FM-1+VA writes a dump straight over the selected stored
   preset, so every other firmware, including one not yet identified, gets the patch as its 155
   parameter changes, which it holds as an unsaved edit. The bank destination instructions follow
   the firmware too: FM-1+VA asks **Replace Bank A?** starting on bank A, and chooses the bank with
@@ -466,7 +494,7 @@ open everything an earlier release could have saved.
   every item. The rail is as tall as the rack beside it, never taller: the list takes the
   room its rows need with **New FX preset…** under it, scrolls once it runs out of room, and
   scrolls the loaded preset into view whenever it changes (`scrollTopShowing`). A send shows on the Send
-  button, as the bank's does: a barber pole and **Sending…** in the same cell as **Send to FM1**,
+  button, as the bank's does: a barber pole (a bank's is a tape loading, below) and **Sending…** in the same cell as **Send to FM1**,
   with the words read aloud from a status region that shows nothing, so nothing below the strip
   moves while the effects go out.
 - The rack always has a name, kept easy to change in one place (`FxPresetLibrary`): the loaded
@@ -475,7 +503,8 @@ open everything an earlier release could have saved.
   sits beside the current effects in session state; the `fm1-v16-effects` record is unchanged.
   Saving mirrors the bank rail (the owner's choice, 2026-11-01): **New FX preset…** sits at the
   rail's foot, styled as **Add new bank…**, and names the rack as a new preset in a modal, which
-  becomes the loaded one. While a loaded preset is edited, **Save** and **Revert** sit beside its
+  becomes the loaded one. While a loaded preset is edited, **Revert** (`outline`) and **Save** (the primary button), as
+  in the editor's unsaved changes dialog, sit beside its
   name: **Save** overwrites it with no confirmation and an Undo toast, and **Revert** loads it
   again as a recall does, sending it and offering Undo. There is no other save or update entry
   point, so the strip otherwise holds only the name, **Read from FM1** (where the profile's
@@ -582,7 +611,7 @@ open everything an earlier release could have saved.
 - Preserve the existing user-intent boundaries: Patch Editor via `React.lazy`, with the Virtual
   Analog editor in its chunk (`loadVirtualAnalogEditorPage`: a chunk of its own made Rolldown split
   the code both editors share out of the entry, costing 1.5 KiB), WebMidi on connection,
-  `fflate` on bulk export, the saved-bank dialogs when a bank menu opens them, the copy dialog when **Copy to…** opens it, the replace dialog and single-voice file code when **Import patch…** or **Download patch** uses them, the receive wizard, with the dump reader and its listener, when **Receive patch…** or **Receive from the FM1…** opens it, the one-preset file code (`src/lib/fm1-va-preset-download.ts`) when **Download patch** saves a Virtual Analog or 8-Bit patch, the change-to-FM dialog, with the Init voice, when **Change to FM…** opens it, the add-bank dialog when **Add new bank…** opens it, the backup format and restore dialog when **Download backup** or **Restore from backup…** uses them, the FM-1+VA preset file reader, the preset read, and their dialog when **Read presets from the FM1…** or **Import Baud Girl presets…** opens it, the preset write and its dialog when **Write patches to the FM1…** opens it, the FM-1+VA header photos when the FM1 is identified as running FM-1+VA, the SMK-37 header photos (`src/lib/smk37-colorway-images.ts`) when an SMK-37 is identified, the Official Open track send when a patch is first sent to it and the track status, with its strings (`src/i18n/locales/en-GB-official-open.ts`), when the FM1 is identified as running it, the DX7 bank import dialog, with its bank picker, when **Import DX7 bank…** opens it, the duplicate patches dialog and the comparison it runs when **Find duplicate patches…** opens it, and the bank file reader, which splits a file joining several banks, when a bank file is chosen, the piano keyboard dialog, with the audition phrases, their player, and its strings, when **Keyboard** opens it, the MIDI log, with its download, when **MIDI log** opens it, the shared patch dialog, with the share link codec, when a `#p=` link opens it or **Copy share link** makes one, the help guide when its **?** button opens it or a first visit opens it itself, the editor's British English help with the Patch Editor, the saved-bank and catalog search results and the catalog's patch names on the first search, locale resources by locale, Sentry on production monitoring startup, and
+  `fflate` on bulk export, the saved-bank dialogs when a bank menu opens them, the copy dialog when **Copy to…** opens it, the replace dialog and single-voice file code when **Import patch…** or **Download patch** uses them, the receive wizard, with the dump reader and its listener, when **Receive patch…** or **Receive from the FM1…** opens it, the one-preset file code (`src/lib/fm1-va-preset-download.ts`) when **Download patch** saves a Virtual Analog or 8-Bit patch, the change-to-FM dialog, with the Init voice, when **Change to FM…** opens it, the SMK-37 write dialog when **Write to SMK-37…** opens it, the add-bank dialog when **Add new bank…** opens it, the backup format and restore dialog when **Download backup** or **Restore from backup…** uses them, the FM-1+VA preset file reader, the preset read, and their dialog when **Read presets from the FM1…** or **Import Baud Girl presets…** opens it, the preset write and its dialog when **Write patches to the FM1…** opens it, the FM-1+VA header photos when the FM1 is identified as running FM-1+VA, the SMK-37 header photos (`src/lib/smk37-colorway-images.ts`) when an SMK-37 is identified, the Official Open track send when a patch is first sent to it and the track status, with its strings (`src/i18n/locales/en-GB-official-open.ts`), when the FM1 is identified as running it, the DX7 bank import dialog, with its bank picker, when **Import DX7 bank…** opens it, the duplicate patches dialog and the comparison it runs when **Find duplicate patches…** opens it, and the bank file reader, which splits a file joining several banks, when a bank file is chosen, the piano keyboard dialog, with the audition phrases, their player, and its strings, when **Keyboard** opens it, the MIDI log, with its download, when **MIDI log** opens it, the shared patch dialog, with the share link codec, when a `#p=` link opens it or **Copy share link** makes one, the help guide when its **?** button opens it or a first visit opens it itself, the editor's British English help with the Patch Editor, the saved-bank and catalog search results and the catalog's patch names on the first search, locale resources by locale, Sentry on production monitoring startup, the page's idle decoration (`src/lib/retro-motion.ts`) once the page goes idle, attract mode (`src/lib/attract-mode.ts`, with its string) once the page has sat untouched for three minutes, and
   factory data only for first-run/recovery or explicit restoration.
 - Keep the application shell, `RootLayout`, `LibrarianPage`, patch grid, bank selector, persistence
   status, and essential MIDI controls eager.
@@ -639,14 +668,17 @@ open everything an earlier release could have saved.
   crash the entire application. Every deploy renames every chunk, so a tab left open across a
   deploy cannot load any lazy part it has not loaded yet. When a lazy feature fails to open, explain
   it with `LoadFailedNotice`, which offers the reload that fetches the current deployment.
+- Measure the budget as CI builds: with a release name, such as `GITHUB_SHA=$(git rev-parse HEAD)
+npm run build`, since `resolveSentryRelease` puts it in the entry. A local build without one
+  read 25 B of headroom where CI's was 13 B over.
 - Vite's manifest is used by `npm run bundle:check` to follow all transitive static JavaScript imports.
-  Dynamic imports are excluded. Do not weaken or bypass the 169 KiB gzip budget; raising it needs
+  Dynamic imports are excluded. Do not weaken or bypass the 171 KiB gzip budget; raising it needs
   explicit approval, as the drag-to-bank copy's raise from 148 KiB, workspace backup's raise from
   149 KiB, React 19.3's raise from 151 KiB, the FM-1+VA header photos' raise from 162 KiB,
   reading FM-1+VA presets from the FM1's raise from 163 KiB, Vite 8.3.2's raise from 164 KiB,
   the sweep's accessibility fixes' raise from 165 KiB, and sending patches to Official Open's DX7
   tracks' raise from 166 KiB (approved 2026-10-16), the patch menu's headings' raise from
-  167 KiB (approved 2026-10-21), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
+  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
   family, badge, bank guard, port and input choice, and the device name in the title and on
   Send, about 400 B) had. That send costs about 380 B in the entry:
   its branch and state in `useMidi`, the track status's lazy mount in `RootLayout`, two profile
@@ -663,9 +695,15 @@ open everything an earlier release could have saved.
   points it at `src/lib/use-sync-external-store-shim.ts`, which takes the hook from React, so the
   entry leaves out the shim's fallback (283 B). Keep the alias while react-i18next imports the shim.
 - Do not commit `dist/`, source maps, or one-off bundle-analysis reports.
-- The firmware page (`firmware/index.html`) is static HTML and shares no JavaScript with the app.
-  Vite splits any module two pages import into a chunk of its own that the app's entry loads too,
-  and its module preload polyfill counts: importing the colourway helpers cost the entry 237 B. It
+- The firmware page (`firmware/index.html`) is static HTML and shares one module with the app:
+  its showcase's `src/firmware-wireframe.ts`, which runs the welcome's FM1 outline
+  (`src/lib/fm1-wireframe-canvas.ts`). Vite splits any module two pages import into a chunk of its
+  own, which the app's entry loads too when eager code imports it: importing the colourway helpers
+  cost the entry 237 B. Only a module the app loads lazily, as the wireframe is with the help guide,
+  may be shared, measured with `npm run bundle:check`. Vite's module preload polyfill is switched
+  off (`build.modulePreload.polyfill`), because the firmware page's module made Rolldown split it
+  into a chunk the entry shared, 131 B over the budget; every browser with Web MIDI supports
+  modulepreload. Everything else on the page is a plain script in `public/`. It
   links its stylesheet (`src/firmware-page.css`, which imports `index.css`) from the HTML and takes
   the editor's finish through `public/firmware-colourway.js`, a plain script served unchanged. Add a
   firmware as another `<article class="firmware-entry">` whose `id` is its short anchor, such as
@@ -702,13 +740,10 @@ open everything an earlier release could have saved.
   which has no kinds and so shows only under All. The watch list runs in two columns, three from
   64rem, each note folded to one line with the cards' More button at the end of its name row (each
   item's name and maker sit in one `<p>`). It is tinted violet, whatever the finish, as the Latest strip is amber.
-  From 64rem an FM1 sits beside the Latest strip and the controls (`.firmware-showcase`), one
-  photo per finish stacked in one cell, and `public/firmware-showcase.js` fades through them every
-  4 s, starting on the finish chosen in the editor. A photo is not displayed, and so not loaded, until
-  its turn is next: the page opens with one, and each next loads once the one shown has (by its
-  load event, since `decode()` never settled for a photo at no opacity). With reduced motion, or below 64rem where the
-  photo is not shown (nor loaded), it stays on that one. Its photos are decoration (`alt=""`, the
-  figure `aria-hidden`) and follow `fm1Colorways`' order, which a test checks. The controls row shows how many firmwares show, and the
+  From 64rem the welcome's turning FM1 outline sits beside the Latest strip and the controls
+  (`.firmware-showcase`, a 280 by 200 canvas shown at that size), in the finish chosen in the
+  editor; below 64rem it is not shown and stops turning. It is decoration (the figure
+  `aria-hidden`), and turns when dragged. The controls row shows how many firmwares show, and the
   watch list's heading how many of it show (`firmware-filter.js` fills both, so neither is kept
   by hand). Each card's kinds show as the Show menu's icons at the end of its maker line, named in
   a tooltip and for assistive technology; `firmware-filter.js` adds them from `data-categories`, so
@@ -732,8 +767,8 @@ open everything an earlier release could have saved.
 - An entry with a photo shows it as a small thumbnail (4.5rem) at the top right, beside its maker and title in `.firmware-head`, so it is no taller
   than an entry without one and the rows stay even. A click on it opens the full photo in a modal drawn
   like the editor's `Dialog`, zooming out of the thumbnail with the classic Mac rectangles
-  (`public/firmware-photos.js`, which repeats `zoomRects`, since the page shares no JavaScript with
-  the editor), closed by Escape, its close button, or a click outside the photo.
+  (`public/firmware-photos.js`, which repeats `zoomRects`, since the page's plain scripts share no
+  JavaScript with the editor), closed by Escape, its close button, or a click outside the photo.
 - Every firmware entry carries `data-updated`, the date the release its status line names came
   out (the last commit for a project without numbered releases), shown as **Updated** in its status
   line, and **Recently updated** orders by it, newest first. Change the date in the same edit that
@@ -788,6 +823,10 @@ open everything an earlier release could have saved.
   that reaches the page with no stack frame, such as Safari's
   `Invalid call to runtime.sendMessage(). Tab not found.`, is matched by its exact message and the
   absence of any frame, since the app calls no extension API.
+- The page's CSP refuses inline scripts, so an error whose every frame is at the page's own address
+  (the event's `request.url` without its query or fragment), apart from `<anonymous>` and
+  `[native code]`, is code a host or extension evaluated in the page, and `beforeSend` drops it
+  (FM1-EDITOR-Z). One frame in an `/assets/` chunk keeps the event, as does an event naming no page.
 - Keep `public/_headers`, the origins used by browser code, and `scripts/check-security-headers.mjs`
   aligned. Any new remote resource or endpoint needs an explicit privacy and CSP review.
   The same script holds every built page in `dist` to the policy (`scripts/check-html-policy.mjs`): an
@@ -812,6 +851,13 @@ open everything an earlier release could have saved.
 - A photo committed with research notes, such as one in `docs/hardware-runs/`, goes in without its
   metadata: a phone's photo records where it was taken. Re-encode it without EXIF (on macOS,
   `sips` to BMP and back to JPEG) and check that no GPS or camera fields remain.
+- The README's screenshots, `docs/images/patch-banks.webp` and `docs/images/voice-editor.webp`,
+  come only from `npm run screenshots:readme` (`scripts/capture-readme-screenshots.mjs`), never by
+  hand, so they always show the same state: factory banks, the fake FM-1 on V16, Black, `en-GB`.
+  A change that alters the patch banks or the voice editor at desktop width reruns it, looks at
+  both images, and commits them in the same change; the quality sweep reruns it too, so they never
+  drift. A change to what the script needs, such as the MIDI switch's label or the editor's back
+  button, updates the script in the same change.
 - `public/icon-*.png` are rendered from `public/favicon.svg`. Do not hand-edit them; run
   `npm run icons:generate` after changing the favicon or the manifest icon list.
 - `public/favicon-<colourway>.svg` are hand-authored, one per finish. Keep them in step with the
@@ -887,13 +933,41 @@ open everything an earlier release could have saved.
   connected, not already open, and has `showModal` before calling it. Crawlers and extensions can
   take the page out of the document, where `showModal()` throws, and Safari before 15.4 and some
   embedded WebKit views have no `showModal` at all; either way the guide would report a failed load.
-- The guide opens itself on a first visit as the welcome: one line on what the app does, the FM1
-  photo in the page's finish, three one-line steps, and a footnote that the banks live in this
+- The guide opens itself on a first visit as the welcome: one line on what the app does, a slowly
+  turning outline of the FM1, three one-line steps, and a footnote that the banks live in this
   browser. Keep it that short; reference belongs in the full guide, which **Full guide** and the
   **?** button open. Something only some visitors need appears only for them: the browser
   warning only where `isUnsupportedBrowser` holds, where it replaces the steps, and the Baud Girl
   note only once the FM1 is identified as running FM-1+VA. The guide's strings, apart from the
   button's name, load with its chunk from `src/i18n/locales/en-GB-help.ts`.
+- The welcome's outline (`src/components/fm1-wireframe.tsx`, drawn by
+  `src/lib/fm1-wireframe-canvas.ts`, which the firmware page's showcase runs too, with geometry and
+  camera in `src/lib/fm1-wireframe.ts`) is decoration, not content: its canvas is `aria-hidden`, takes no
+  focus, and adds no text or name to the dialog, so the arrow keys are heard on the dialog rather
+  than the canvas. It is traced from the stock photo into the table in `src/lib/fm1-outline.ts`
+  (how is in that file's comment; `docs/fm1-outline-check.png` shows the trace on the photo); only
+  the heights and the case's thickness are estimates, and the jacks on the back edge are left out
+  because no photo shows them. Change a control's place there, never by eye in the renderer. It
+  takes its colours from the `--crt-*` tokens, so every finish works: lines in `--crt-acc` with a
+  phosphor glow (blur, as a glow may have), the MASTER knob's mark lit in `--crt-acc-lt`, and each
+  key, pad, button, and knob a solid cap whose far foot and posts show dimly through it, as the
+  owner chose from the retro animation prototype on 2026-11-10. Its canvas takes the screen's
+  pixel density, so the lines stay sharp at 280 by 200. It spins a full circle on every
+  animation frame, a drag flings it and the spin eases back to its resting speed, and it stops
+  while the tab is hidden, the canvas is off screen, or the dialog is closed. Its camera frames
+  the case at every turn (`makeCamera`), so a change to the outline's sizes checks that it still
+  fits. With reduced motion it holds one still frame, with no spin, and still turns
+  when dragged. It shares the guide's chunk: as a chunk of its own, with no Lucide icon, it made
+  Rolldown split the JSX runtime out of the entry's shared chunk, 220 B. It reads reduced motion
+  itself, since importing `src/lib/reduced-motion.ts` split that out too. The photo is what shows
+  when the browser has no 2D canvas.
+- A button that appears where the button before it was, such as a confirmation's action or the
+  wizard footer's Next turning into the last screen's action, ignores the second click of a
+  double-click (`isRepeatClick` from `src/components/patches/bank-wizard.tsx`, which reads the
+  browser's click count, `event.detail`), or a double-click on the first carries through to it
+  unread. It lives there because a module of its own, shared by two lazy dialogs, became a chunk
+  the entry preloads and cost 41 B; there it costs 5 B. A test double-clicks through it
+  (`user.dblClick`, or `fireEvent.click` with `detail: 2` when the button is a new element).
 - While a dialog's action is in progress, keep the dialog open: block Escape with `onCancel` and
   backdrop clicks, as the add-bank, import, and unsaved-changes dialogs do.
 - A button whose action is under way, or that cannot act yet, does not take `disabled` when the
@@ -1299,6 +1373,69 @@ open everything an earlier release could have saved.
 - Match the short easing durations already used in `src/index.css` and always provide the
   `prefers-reduced-motion: reduce` snap. Animated disclosure must not leave controls half-hidden in
   the accessibility tree: flip visibility once the transition has finished.
+- Decoration in the librarian's eager code, such as the chosen menu item's flash and a patch
+  name's LCD scramble when its sound changes, lives in `src/lib/retro-motion.ts`, imported once
+  the page goes idle through `src/lib/retro-motion-start.ts`, which installs it as it loads, so
+  the entry's import holds no code to call it. It watches the page (a capture-phase click and a `MutationObserver` for
+  `patch-cell-changed`) rather than living in the components, since it costs the entry nothing
+  that way: in React it cost about 300 B, with 87 B to spare. Decoration never blanks or masks
+  content that is already showing: an interlaced redraw of the patch grid on a bank change was
+  removed (the owner, 2026-11-07), since a grid that flickers on every click reads as a fault. Never let it run an action
+  late: the flash draws on an inert copy of the menu while the item's action runs at once, since a
+  delayed action loses the click's user activation (file choosers, the clipboard) and its focus.
+  What it puts back on the page for a moment, such as a toast stepping out or the photo's wake,
+  is ignored when the observer sees it leave again, or it puts it back for ever: a toast once
+  stepped in and out on a loop until the page was reloaded.
+  It imports nothing, and no other chunk imports it: a shared module gave it a dependency list
+  and cost the entry 226 B. It writes only `data-` attributes React does not render, never
+  text React owns, and its glyphs are generated content with an empty alternative
+  (`content: … / ''`), so the accessible name stays the patch's own.
+- A bank on its way to the FM1 loads like a ZX Spectrum tape (the owner's choice, 2026-11-10,
+  idea 07 of the retro animation prototype): both bank Sends, the bank strip's and the
+  destination dialog's, take `tape-loader` beside `barber-pole`, which keeps the wristwatch
+  cursor (`tickWatchCursor`) and drops the pole's stripes. Stripes run round the button's edge
+  in a 3px frame, the pilot tone's steady bands for about a second, then the data's ragged ones,
+  and a three-spoke reel turns in each side's 12px padding. It is CSS alone (`::before` and
+  `::after` in `src/index.css`), so the middle stays plain for **Sending…**, the button keeps its
+  size, and the entry pays only the class name. It shows no progress, since a DX7 bank goes as
+  one message: the reels never fill or empty. The FX send and the MIDI switch keep the barber
+  pole. With reduced motion the frame and reels hold still.
+- A synthwave horizon (the owner's choice, 2026-11-10, idea 06) runs along the foot of an empty
+  bank and of Favourites before anything is hearted: a sun in the finish's LED colour, fading to
+  the pink phosphor and cut into bands, rests on a glowing grid floor whose cross lines run
+  towards the viewer. The owner tried it under the footer first and moved it here, where it
+  fills an empty space at a natural moment. It is the `synthwave-horizon` class on those two
+  boxes, generated content (`::before` the sun, `::after` the floor), so it costs the entry only
+  the class name and says nothing to assistive technology; a search that matched nothing keeps
+  its plain box. The box's children stand above it and keep 176px clear beneath them, so the
+  message and its buttons never sit on the sun, a whole half-disc 160px across and 80px tall on an 84px floor, never cut flat at the top. With reduced motion the floor holds still.
+- Attract mode is the one decoration that covers the page, because it is a screen saver (the
+  owner's choice, 2026-11-10, idea 13 of the retro animation prototype): once nobody has touched
+  the page for three minutes (`attractIdleMs`), the turntable's FM1 drifts and spins over the
+  dimmed page, bouncing off its edges, with **PRESS ANY KEY** blinking under it and, dim and
+  steady below that, how to switch it off. It is on by default (the owner, 2026-11-10: "it's very
+  cool"), and **Screen saver**, a `Switch` in the Settings menu, switches it off, stored by
+  `src/lib/attract-setting.ts`, which the menu and the watch both read. The watch
+  (`src/lib/attract-idle.ts`) starts with the idle decoration in `retro-motion-start.ts`, and
+  loads `src/lib/attract-mode.ts` only when the time comes. It never starts while the tab is
+  hidden, its window is not focused (the page beside a DAW, where moving the mouse never reaches
+  it, would otherwise blank as someone works there), a dialog is open (every transfer, import, and confirmation runs in one), the library is
+  saving (`data-saving` on the root, set by `usePatchLibrary` from an edit until it is stored),
+  or a MIDI activity LED is lit, which counts as activity, so playing the FM1 or a patch going
+  out keeps it away; any of those ends it too. With reduced motion it never starts. Any key,
+  pointer move of 4 px or more, wheel, or press ends it, and that key or press does nothing else:
+  the key is swallowed and a press lands on its own canvas, which goes as it wakes. Its canvas is
+  `aria-hidden`, takes no focus, and sends nothing. It paints with the welcome's
+  `paintWireframe`, so a change to the turntable's look shows there too. It takes the page's
+  i18next from the entry (`main.tsx` hands it to `retro-motion-start.ts`) and adds its own
+  British English through it, never importing i18next or `react-i18next`: either import made
+  Rolldown split i18next out of the entry's shared chunk, 450 B over the budget. Its entry cost
+  is 201 B: 67 B for the `data-saving` attribute and the handover, and 134 B for the Settings
+  switch and its label.
+- A lazy readout's afterglow (`PhosphorAfterglow`) and the keyboard's velocity meter
+  (`VelocityMeter`, from `src/lib/peak-meter.ts`) draw their figures from `data-` attributes or
+  paint from an animation frame, so the page never holds an old value as text a test or screen
+  reader could find.
 - A dialog built on `Dialog` that a click opens zooms out of the control clicked
   (`src/lib/dialog-zoom.ts`) and stays hidden until the zoom arrives, then shows. It closes back
   into what opened it: the control, or the toggle of the `<details>` menu the control sits in, such
@@ -1411,7 +1548,9 @@ npm run test:cls
 For a security, React, accessibility, or web vitals sweep or audit, follow
 `docs/quality-sweep.md`, and record the run in a dated `docs/quality-sweep-<date>.md`.
 
-Run `npm run build` before `npm run bundle:check`. Use `npm run test:cls` for changes affecting the
+Run `npm run build` before `npm run bundle:check`. CI builds with `GITHUB_SHA` set, which puts
+the release name in the entry, about 34 B gzip that a local build leaves out; when the headroom is
+small, build with `GITHUB_SHA=$(git rev-parse HEAD)` to measure what CI will. Use `npm run test:cls` for changes affecting the
 initial render, fonts, images, loading states, or layout. The CLS check starts a local server and may
 need permission in a restricted environment. It drives the production page directly and is not part
 of `npm run check`, so a change to anything it reads, such as a dialog that now mounts on demand,

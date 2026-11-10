@@ -8,6 +8,8 @@ export default {
   editor: {
     selectedVoiceNotice:
       'On V16 this goes to the FM1’s selected Voice. Edits play live only on channel 1 or All; to hear it, select the Voice on channel {{channel}}.',
+    dx747Notice:
+      'On DX747 this goes to the part on channel {{channel}}. If no part has that channel, nothing happens.',
     effectsSharedNotice:
       'On V16 the FM1’s effects are shared by all eight Voices, not kept with this patch. Return to the library and open Effects to change or recall them; press SAVE and choose Globe on the FM1 to keep them.',
     editName: 'Edit patch name',
@@ -43,9 +45,7 @@ export default {
     },
     moreSave: 'More save options',
     resend: 'Resend to FM1',
-    resendHelp: 'Send the current editor settings again.',
     revert: 'Revert to saved',
-    revertHelp: 'Discard edits and restore the saved patch.',
     compare: 'Compare with saved',
     showNotice: 'Show FM1 note',
     compareShort: 'Compare',
@@ -564,6 +564,8 @@ export default {
     fixedFrequencyEntry: 'Frequency (Hz)',
     ratioEntryInvalid: 'Type the ratio as a number, such as 3.5.',
     fixedFrequencyEntryInvalid: 'Type the frequency in hertz, such as 440.',
+    ratioScopeHint: 'Drag sideways to change the ratio. Hold Shift to change Fine.',
+    frequencyScopeHint: 'Drag sideways to change the frequency. Hold Shift for smaller steps.',
     keyboardScaling: 'Scaling',
     breakpoint: 'Breakpoint',
     leftDepth: 'Left depth',
@@ -584,6 +586,8 @@ export default {
     envelopeRate: '{{title}} rate {{point}}',
     envelopeLevel: '{{title}} level {{point}}',
     chooseAlgorithm: 'Algorithm {{number}}. Choose algorithm',
+    algorithmWireframe: '3D wireframe view',
+    algorithmWireframeView: 'Algorithm {{number}} as a wireframe. Use the arrow keys to turn it.',
     algorithmNumber: 'Algorithm {{number}}',
     operatorSummary: 'Operator {{number}}, {{role}}',
     operatorSummaryWithAudition: 'Operator {{number}}, {{role}}, {{audition}}',
@@ -593,7 +597,7 @@ export default {
     copyOperatorAction: 'Copy operator {{number}}',
     pasteOperatorAction: 'Paste operator {{source}}',
     pasteOperatorFromPatchAction: 'Paste operator {{source}} from “{{patch}}”',
-    pasteOperatorEmpty: 'Paste (copy an operator or its envelope first)',
+    pasteOperatorEmpty: 'Paste',
     copyEnvelopeAction: 'Copy operator {{number}} envelope',
     pasteEnvelopeAction: 'Paste operator {{source}} envelope',
     pasteEnvelopeFromPatchAction: 'Paste operator {{source}} envelope from “{{patch}}”',

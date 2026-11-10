@@ -29,9 +29,10 @@ export type EffectControllerBase = 0 | 70
 
 /**
  * - `singleVoiceDumps`: a patch may go as a DX7 single-voice dump, which M-VAVE's firmware puts in
- *   its edit buffer and Official Open in the track on the dump's channel. FM-1+VA writes one
- *   straight over the selected stored preset, so every other firmware gets the patch as parameter
- *   changes, which it holds as an unsaved edit (docs/fm1-research.md, "The editor on FM-1+VA").
+ *   its edit buffer, Official Open in the track on the dump's channel, and DX747 in the framed
+ *   layer of the part on it. FM-1+VA writes one straight over the selected stored preset, so every
+ *   other firmware gets the patch as parameter changes, which it holds as an unsaved edit
+ *   (docs/fm1-research.md, "The editor on FM-1+VA").
  * - `bankDumps`: **Send to FM1** may send a DX7 32-voice bank dump, whose destination the FM1 asks
  *   for on its own screen. The SMK-37 saves a single-voice dump over its selected preset and has
  *   no bank export to back its presets up, so a bank dump would very likely replace a stored bank
@@ -69,6 +70,11 @@ export type EffectControllerBase = 0 | 70
  *   M-VAVE's V16 (`docs/hardware-runs/stock-v16-live-fx-read-2026-11-05.md`).
  * - `multitimbral`: the FM1 plays several Voices, each with its own preset and MIDI channel.
  *   M-VAVE's V16 (docs/hardware-runs/stock-v16-voices-2026-10-26.md).
+ * - `selectedPresetWrite`: **Write to SMK-37…** may send one DX7 single-voice dump, which the
+ *   SMK-37 saves over the preset selected on its synth screen for good. It cannot be told which
+ *   preset (no Program Change or Bank Select reaches it) or read one back, so the user selects it
+ *   first and confirms. The SMK-37's V015 (docs/hardware-runs/smk37-2026-11-03.md and
+ *   smk37-2026-11-08.md); another release needs its own run.
  */
 type FirmwareCapability =
   | 'bankDumps'
@@ -83,6 +89,7 @@ type FirmwareCapability =
   | 'presetRead'
   | 'presetWrite'
   | 'programChanges'
+  | 'selectedPresetWrite'
   | 'selectedVoiceEdits'
   | 'sharedEffects'
   | 'singleVoiceDumps'
@@ -142,6 +149,11 @@ const channelMessages = {
 
 const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   checking: { capabilities: channelMessages },
+  // DX747, built on Official Open's code, takes DX7 parameter changes and single-voice dumps on a
+  // part's channel as edits to the part's framed layer, but drops a bank dump and has no effect
+  // controllers at CC 70–93, and a Program Change loads a library voice the editor does not know
+  // (docs/dx747-research.md; read from source, not yet run on hardware).
+  dx747: { capabilities: { parameterChanges: 0, singleVoiceDumps: 0 } },
   felucca: { capabilities: channelMessages },
   'fm1-va': {
     capabilities: {
@@ -186,15 +198,20 @@ const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   // M-VAVE's SMK-37 keyboard on its stock V015 (docs/hardware-runs/smk37-2026-11-03.md) holds DX7
   // parameter changes as an unsaved edit, but saves a single-voice dump over its selected preset,
   // ignores Program Change, and did nothing with the effect controllers on channel 2. With no
-  // bank export to back its presets up, it gets no dump of any kind.
-  smk37: { capabilities: { parameterChanges: 0 } },
+  // bank export to back its presets up, only a write the user confirms sends one, and no bank. The
+  // run of 2026-11-08 found no readback and no way to choose the preset, so the user selects it.
+  smk37: { capabilities: { parameterChanges: 0, selectedPresetWrite: { before: 16, from: 15 } } },
   unidentified: { capabilities: channelMessages },
 }
 
-/** The release an FM-1+VA, Felucca, or M-VAVE firmware reports, such as 89 for `FM-1_089`. */
+/**
+ * The release a firmware reports as three digits after its model, such as 89 for `FM-1_089`, or 15
+ * for the SMK-37's own `SMK-37 Pro_015`. Official Open's and DX747's longer numbers name no release
+ * here, and their families list every capability from 0.
+ */
 function releaseNumber(firmware: Fm1Firmware) {
   if (firmware.kind === 'checking' || firmware.kind === 'unidentified') return null
-  const match = /^FM-1_(\d{3})$/.exec(firmware.identity)
+  const match = /^[^_]+_(\d{3})$/.exec(firmware.identity)
   return match ? Number(match[1]) : null
 }
 
@@ -225,6 +242,7 @@ export function resolveFirmwareProfile(firmware: Fm1Firmware): FirmwareProfile {
       presetRead: from(capabilities.presetRead),
       presetWrite: from(capabilities.presetWrite),
       programChanges: from(capabilities.programChanges),
+      selectedPresetWrite: from(capabilities.selectedPresetWrite),
       selectedVoiceEdits: from(capabilities.selectedVoiceEdits),
       sharedEffects: from(capabilities.sharedEffects),
       singleVoiceDumps: from(capabilities.singleVoiceDumps),

@@ -16,6 +16,7 @@ export default {
     bankOfficialOpenNote:
       'M-VAVE’s Open firmware ignores DX7 banks, so sending this bank does not change its projects.',
     bankSmk37Title: 'The SMK-37 would save a bank over its presets, so none is sent',
+    bankDx747Title: 'DX747 takes no bank over MIDI, so none is sent',
     bankFeluccaNote: 'Felucca ignores DX7 banks, so sending this bank does not change its presets.',
     bankFeluccaOrSloopNote:
       'Felucca and SLOOP ignore DX7 banks, so sending this bank does not change the FM1’s presets.',
@@ -92,6 +93,10 @@ export default {
     changed: 'Changed {{slot}} to FM as “{{patch}}”.',
     openFailed: 'Changing to FM could not be opened. Reload the page and try again.',
   },
+  smk37Write: {
+    menuItem: 'Write to SMK-37…',
+    openFailed: 'Writing to the SMK-37 could not be opened. Reload the page and try again.',
+  },
   fm1VaSend: {
     bankTooltip:
       'Choose an FM1 bank to write these patches over; only the ones that differ are written',
@@ -146,8 +151,7 @@ export default {
     removed: 'Removed “{{patch}}” from Favourites.',
     alreadyAdded: '“{{patch}}” is already in Favourites.',
     empty: 'No favourites yet',
-    emptyHelp:
-      'Select the heart on any patch, or drag a patch onto Favourites, to keep it here. Favourites can be sent to the FM1 as a bank.',
+    emptyHelp: 'Select the heart on any patch to add it.',
     sendTitle: 'Send the first 32 favourites as a bank; choose the destination bank on the FM1',
     addFirst: 'Add a favourite before sending Favourites',
     initNote: 'A bank holds 32 patches, so sending Favourites fills the last slot with INIT VOICE.',
@@ -242,6 +246,7 @@ export default {
       'Independent, open-source project. Not affiliated with or endorsed by M-VAVE or Yamaha.',
   },
   settings: {
+    screenSaver: 'Screen saver',
     description: 'Choose the interface language, MIDI ports, and channels.',
     output: 'Output',
     inputMonitor: 'Input monitor',
@@ -251,6 +256,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca or SLOOP {{identity}}',
     firmwareNeedsInput:
@@ -273,6 +279,7 @@ export default {
     blackGreen: 'Black-Green',
     coolGray: 'Cool Gray',
     whiteBlue: 'White-Blue',
+    pink: 'Pink',
     smkWhite: 'White',
   },
   editor: {
@@ -304,6 +311,9 @@ export default {
     officialOpenBadgeLabel: 'M-VAVE Open firmware, {{release}}',
     officialOpenBadgeTitle:
       'The FM1 runs M-VAVE’s Open firmware, {{release}}, an eight-track groovebox. A patch you click or edit goes to the track on the note channel when that track runs DX7. It ignores DX7 banks, and the effect controls send nothing, since it would take them as changes to its tracks.',
+    dx747BadgeLabel: 'DX747 firmware, {{release}}',
+    dx747BadgeTitle:
+      'The FM1 runs DX747, {{release}}: up to eight parts, each on its own channel. A patch you click or edit goes to the part on the note channel. It takes no bank, and the editor sends no Program Change or effect controls.',
     smk37BadgeLabel: 'M-VAVE SMK-37 firmware, {{release}}',
     smk37BadgeTitle: 'M-VAVE’s SMK-37, {{release}}. Patches reach it as unsaved edits.',
     panic: 'MIDI panic',

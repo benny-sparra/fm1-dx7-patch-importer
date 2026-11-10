@@ -1,5 +1,6 @@
 import { Cpu, KeyboardMusic, Languages, MoreVertical, Radio, SlidersHorizontal } from 'lucide-react'
 import type { TFunction } from 'i18next'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { midiChannels, type MidiController } from '@/hooks/use-midi'
@@ -9,6 +10,7 @@ import { useDismissableDetails } from '@/hooks/use-dismissable-details'
 import { localeNames, supportedLocales, type SupportedLocale } from '@/i18n/locale'
 import { setLocale } from '@/i18n'
 import { Switch } from '@/components/ui/switch'
+import { readAttractModeEnabled, rememberAttractModeEnabled } from '@/lib/attract-setting'
 
 import { DeviceSelect, SettingsSelect } from './device-select'
 
@@ -63,6 +65,12 @@ export function MidiConnectActions({ midi }: MidiConnectActionsProps) {
 // her name rather than FM-1+VA's, so her badge shows the name alone. SLOOP reports the name a
 // Felucca development build does, so that name shows both firmwares and no maker.
 const firmwareBadges = {
+  dx747: {
+    label: 'midi.dx747BadgeLabel',
+    maker: 'DX747',
+    product: null,
+    title: 'midi.dx747BadgeTitle',
+  },
   felucca: {
     label: 'midi.feluccaBadgeLabel',
     maker: 'HÜGELTON',
@@ -188,6 +196,8 @@ function firmwareName(firmware: MidiController['firmware'], t: TFunction) {
       return t('settings.firmwareFm1Va', { identity: firmware.identity })
     case 'official-open':
       return t('settings.firmwareOfficialOpen', { identity: firmware.identity })
+    case 'dx747':
+      return t('settings.firmwareDx747', { identity: firmware.identity })
     case 'felucca':
       return mayBeSloop(firmware)
         ? t('settings.firmwareFeluccaOrSloop', { identity: firmware.identity })
@@ -216,6 +226,25 @@ function FirmwareStatus({ midi }: { midi: Pick<MidiController, 'firmware' | 'sel
           {t('settings.firmwareNeedsInput')}
         </span>
       ) : null}
+    </div>
+  )
+}
+
+/** Whether the screen saver (attract mode) may come on once the page sits idle; on by default. */
+function ScreenSaverSetting() {
+  const { t } = useTranslation()
+  const [enabled, setEnabled] = useState(readAttractModeEnabled)
+  return (
+    <div className="settings-option flex min-h-16 items-center rounded-lg border px-3 py-3 sm:col-span-2">
+      <Switch
+        checked={enabled}
+        onChange={(on) => {
+          setEnabled(on)
+          rememberAttractModeEnabled(on)
+        }}
+      >
+        <span>{t('settings.screenSaver')}</span>
+      </Switch>
     </div>
   )
 }
@@ -304,6 +333,7 @@ export function MidiSettingsMenu({ midi }: MidiSettingsMenuProps) {
           </SettingsSelect>
           <span className="text-[11px] text-muted-foreground">{t('settings.defaultChannel')}</span>
         </label>
+        <ScreenSaverSetting />
       </div>
     </details>
   )

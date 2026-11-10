@@ -18,6 +18,7 @@ export default {
     bankOfficialOpenNote:
       'M-VAVE 的 Open 固件会忽略 DX7 音色库，因此发送此音色库不会改变它的工程。',
     bankSmk37Title: 'SMK-37 会把音色库保存到自己的预设上，因此不会发送',
+    bankDx747Title: 'DX747 不通过 MIDI 接收音色库，因此不会发送',
     bankFeluccaNote: 'Felucca 会忽略 DX7 音色库，因此发送此音色库不会改变它的预设。',
     bankFeluccaOrSloopNote:
       'Felucca 和 SLOOP 都会忽略 DX7 音色库，因此发送此音色库不会改变 FM1 的预设。',
@@ -448,6 +449,8 @@ export default {
     fixedFrequencyEntry: '频率 (Hz)',
     ratioEntryInvalid: '请以数字输入比率，例如 3.5。',
     fixedFrequencyEntryInvalid: '请以赫兹为单位输入频率，例如 440。',
+    ratioScopeHint: '左右拖动可更改比率。按住 Shift 可调整微调。',
+    frequencyScopeHint: '左右拖动可更改频率。按住 Shift 可按更小的步长调整。',
     keyboardScaling: '键盘缩放',
     breakpoint: '分界点',
     left: '左侧',
@@ -494,6 +497,8 @@ export default {
     envelopeRate: '{{title}} 速率 {{point}}',
     envelopeLevel: '{{title}} 电平 {{point}}',
     chooseAlgorithm: '算法 {{number}}。选择算法',
+    algorithmWireframe: '3D 线框视图',
+    algorithmWireframeView: '算法 {{number}} 的线框图。用方向键旋转。',
     algorithmNumber: '算法 {{number}}',
     operatorSummary: '操作器 {{number}}，{{role}}',
     operatorSummaryWithAudition: '操作器 {{number}}，{{role}}，{{audition}}',
@@ -503,7 +508,7 @@ export default {
     copyOperatorAction: '复制操作器 {{number}}',
     pasteOperatorAction: '粘贴操作器 {{source}}',
     pasteOperatorFromPatchAction: '粘贴“{{patch}}”的操作器 {{source}}',
-    pasteOperatorEmpty: '粘贴（请先复制一个操作器或其包络）',
+    pasteOperatorEmpty: '粘贴',
     copyEnvelopeAction: '复制操作器 {{number}} 的包络',
     pasteEnvelopeAction: '粘贴操作器 {{source}} 的包络',
     pasteEnvelopeFromPatchAction: '粘贴“{{patch}}”中操作器 {{source}} 的包络',
@@ -593,6 +598,7 @@ export default {
     },
     startFm1: '现在在 FM1 上打开 GLOBE，选择 Export，然后选择一个音色库。',
     startPatch: '现在以 DX7 单音色转储发送该音色。',
+    receiving: '正在接收…',
     listening: '正在监听“{{input}}”。编辑器不会发送任何内容。',
     noMidi: 'MIDI 处于离线状态。请开启 MIDI 在线以便监听。',
     noInput: '请将发送音色的设备选为监听输入。',
@@ -765,6 +771,19 @@ export default {
     changed: '已将 {{slot}} 转换为 FM，名称为“{{patch}}”。',
     openFailed: '无法打开转换为 FM。请重新加载页面后重试。',
   },
+  smk37Write: {
+    menuItem: '写入 SMK-37…',
+    title: '要将 {{slot}}“{{patch}}”写入 SMK-37 吗？',
+    step: '请先在 SMK-37 的合成器屏幕（显示 BANK A–D 的地方）上选择要替换的预设。',
+    warning: '这会永久替换该预设。SMK-37 无法备份其预设，因此无法撤销。',
+    action: '写入音色',
+    writing: '正在写入…',
+    noOutput: '请将 SMK-37 选为 MIDI 输出，然后重试。',
+    sysexUnavailable: '开启 MIDI 时请允许 SysEx，然后重试。',
+    failed: '音色未写入。请检查 SMK-37 是否已连接，然后重试。',
+    written: '已将“{{patch}}”写入 SMK-37。',
+    openFailed: '无法打开写入 SMK-37。请重新加载页面后重试。',
+  },
   fm1VaSend: {
     title: '将 {{bank}} 发送到 FM1',
     help: '将 {{bank}} 写入 FM1 的一个音色库，覆盖原有预设。只写入有差异的音色。',
@@ -830,8 +849,7 @@ export default {
     alreadyAdded: '“{{patch}}”已在收藏中。',
     addFailed: '无法将该音色加入收藏。',
     empty: '还没有收藏',
-    emptyHelp:
-      '点选任一音色上的爱心，或把音色拖到“收藏”上，即可保存在这里。收藏可以作为一个音色库发送到 FM1。',
+    emptyHelp: '点选任一音色上的爱心即可添加。',
     sendTitle: '将前 32 个收藏作为音色库发送，并在 FM1 上选择目标音色库',
     addFirst: '请先添加收藏，再发送收藏',
     initNote: '一个音色库可容纳 32 个音色，因此发送收藏时，最后 1 个位置会填入 INIT VOICE。',
@@ -923,6 +941,7 @@ export default {
     disclaimer: '独立开源项目，与 M-VAVE 或 Yamaha 无隶属关系，也未获其认可。',
   },
   settings: {
+    screenSaver: '屏幕保护程序',
     description: '选择界面语言、MIDI 端口和通道。',
     output: '输出',
     inputMonitor: '监听输入',
@@ -932,6 +951,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca 或 SLOOP {{identity}}',
     firmwareNeedsInput: '请把 FM1 选为监听输入，这样编辑器才能询问它运行的固件。',
@@ -972,13 +992,13 @@ export default {
     },
     steps: {
       connectTitle: '连接 FM1',
-      connectBody: '连接 FM1 并开启“MIDI 在线”。首次连接时，浏览器会请求允许使用 MIDI。',
+      connectBody: '连接 FM1，开启“MIDI 在线”并允许 MIDI。',
       playTitle: '试听和编辑',
-      playBody: '单击音色即可在 FM1 上试听。双击打开音色编辑器，保存后即可保留修改。',
+      playBody: '单击音色试听，双击打开编辑器。',
       sendTitle: '发送到 FM1',
-      sendBody: '从音色库标题栏发送整个音色库，然后选择它在 FM1 上的位置。',
+      sendBody: '从标题栏发送整个音色库，再选择 FM1 上的位置。',
       backupTitle: '保留备份',
-      backupBody: 'FM1 无法传回其音色库，因此这里的音色库是唯一副本。请通过“音色库操作”下载备份。',
+      backupBody: '这里是唯一副本，请在“音色库操作”中下载备份。',
     },
     firmwareTitle: 'Baud Girl (FM-1+VA)',
     firmwareBody:
@@ -994,11 +1014,14 @@ export default {
     blackGreen: '黑绿',
     coolGray: '冷灰',
     whiteBlue: '白蓝',
+    pink: '粉色',
     smkWhite: '白色',
   },
   editor: {
     selectedVoiceNotice:
       '在 V16 上，此音色会发送到 FM1 屏幕上选中的 Voice，只有它设在通道 1 或 All 时编辑才会实时生效。要在这里听到，请选中通道 {{channel}} 上的 Voice。',
+    dx747Notice:
+      '在 DX747 上，此音色会发送到通道 {{channel}} 上的声部。如果没有声部使用该通道，则不会有任何反应。',
     effectsSharedNotice:
       '在 V16 上，全部八个 Voice 共享 FM1 效果；它们不属于此音色。请返回资料库并打开“效果”来更改或调用它们。在 FM1 上按 SAVE 并选择 Globe 可保留这些效果。',
     back: '返回音色库',
@@ -1038,9 +1061,7 @@ export default {
     save: '保存到音色库',
     moreSave: '更多保存选项',
     resend: '重新发送到 FM1',
-    resendHelp: '重新发送当前编辑器设置。',
     revert: '还原到已保存版本',
-    revertHelp: '放弃编辑并恢复已保存的音色。',
     compare: '与已保存版本比较',
     showNotice: '显示 FM1 提示',
     compareShort: '比较',
@@ -1148,6 +1169,9 @@ export default {
     officialOpenBadgeLabel: 'M-VAVE Open 固件，{{release}}',
     officialOpenBadgeTitle:
       'FM1 运行的是 M-VAVE 的 Open 固件（{{release}}），一台八轨 groovebox。你点击或编辑的音色会发送到音符通道上的音轨，前提是该音轨使用 DX7。它会忽略 DX7 音色库，效果控制也不会发送任何内容，因为它会把这些当作对音轨的更改。',
+    dx747BadgeLabel: 'DX747 固件，{{release}}',
+    dx747BadgeTitle:
+      'FM1 运行的是 DX747（{{release}}）：最多八个声部，每个声部使用各自的通道。你点击或编辑的音色会发送到音符通道上的声部。它不接收音色库，编辑器也不会发送 Program Change 或效果控制。',
     smk37BadgeLabel: 'M-VAVE SMK-37 固件，{{release}}',
     smk37BadgeTitle: '一台 M-VAVE SMK-37 键盘，{{release}}。音色以未保存的编辑发送给它。',
     panic: 'MIDI 紧急停止',
@@ -1445,5 +1469,9 @@ export default {
       '音轨 {{track}} 使用的是 {{engine}}，无法接收音色，因此没有发送任何内容。请在 FM1 上把音轨 {{track}} 设为 DX7，或选择使用 DX7 的音轨所在的音符通道。',
     unread:
       'FM1 没有告知音轨 {{track}} 使用哪种引擎，因此没有发送音色。请检查 FM1 是否已连接，然后重试。',
+  },
+  attract: {
+    pressAnyKey: '按任意键',
+    switchOff: '可在设置 ⋮ 中关闭屏幕保护程序',
   },
 } as const

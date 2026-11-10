@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -97,6 +98,13 @@ describe('MidiSettingsMenu firmware', () => {
     expect(screen.queryByText(/Select on the FM1/)).toBeNull()
   })
 
+  it('names DX747 by its own name, not as Official Open', () => {
+    renderSettings({ identity: 'FM-1_8747747', kind: 'dx747' })
+
+    expect(screen.getByText('DX747 FM-1_8747747')).toBeTruthy()
+    expect(screen.queryByText(/M-VAVE Open/)).toBeNull()
+  })
+
   it('names an SMK-37 by its model', () => {
     renderSettings({ identity: 'SMK-37 Pro_015', kind: 'smk37' })
 
@@ -122,7 +130,69 @@ describe('MidiSettingsMenu firmware', () => {
   })
 })
 
+describe('MidiSettingsMenu screen saver', () => {
+  afterEach(() => localStorage.clear())
+
+  it('has the screen saver switched on by default', () => {
+    renderSettings({ kind: 'unidentified' })
+
+    expect((screen.getByRole('switch', { name: 'Screen saver' }) as HTMLInputElement).checked).toBe(
+      true,
+    )
+  })
+
+  it('remembers the screen saver switched off, and shows it off next time', async () => {
+    const user = userEvent.setup()
+    renderSettings({ kind: 'unidentified' })
+    await user.click(screen.getByRole('switch', { name: 'Screen saver' }))
+
+    expect((screen.getByRole('switch', { name: 'Screen saver' }) as HTMLInputElement).checked).toBe(
+      false,
+    )
+    cleanup()
+    renderSettings({ kind: 'unidentified' })
+    expect((screen.getByRole('switch', { name: 'Screen saver' }) as HTMLInputElement).checked).toBe(
+      false,
+    )
+  })
+
+  it('names the screen saver in German', async () => {
+    await setLocale('de')
+    renderSettings({ kind: 'unidentified' })
+
+    expect(
+      (screen.getByRole('switch', { name: 'Bildschirmschoner' }) as HTMLInputElement).checked,
+    ).toBe(true)
+  })
+})
+
 describe('MidiFirmwareBadge', () => {
+  it('marks the identified badge for the typewriter, its name whole from the first frame', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'FM-1_089', kind: 'fm1-va' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(container.firstElementChild?.matches('span[title]:has(> .sr-only)')).toBe(true)
+    expect(screen.getByText('Baud Girl firmware, FM-1_089').className).toContain('sr-only')
+  })
+
+  it('keeps the place empty and untyped while the answer is awaited', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{ firmware: { kind: 'checking' }, isConnecting: false, midiAccess: true }}
+      />,
+    )
+
+    expect(container.firstElementChild?.matches('span[title]:has(> .sr-only)')).toBe(false)
+    expect(container.textContent).toBe('')
+  })
+
   it('names Baud Girl with its version, as FM1 owners know the firmware', () => {
     const { container } = render(
       <MidiFirmwareBadge
@@ -269,6 +339,39 @@ describe('MidiFirmwareBadge', () => {
     expect(
       screen.getByTitle(/^The FM1 runs M-VAVE’s Open firmware, V12, an eight-track/),
     ).toBeTruthy()
+  })
+
+  it('names DX747 as its maker’s firmware, with the name it reports', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('DX747 firmware, FM-1_8747747')).toBeTruthy()
+    expect(container.textContent).toContain('DX747FM-1_8747747')
+    expect(screen.getByTitle(/^The FM1 runs DX747, FM-1_8747747: up to eight parts/)).toBeTruthy()
+  })
+
+  it('names DX747 in Ukrainian', async () => {
+    await setLocale('uk')
+
+    render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Прошивка DX747, FM-1_8747747')).toBeTruthy()
+    expect(screen.getByTitle(/^На FM1 працює DX747, FM-1_8747747: до восьми партій/)).toBeTruthy()
   })
 
   it('names an SMK-37 with its own release', () => {

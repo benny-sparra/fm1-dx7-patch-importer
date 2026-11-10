@@ -21,6 +21,7 @@ export default {
     bankOfficialOpenNote:
       'Прошивка Open від M-VAVE ігнорує банки DX7, тож надсилання цього банку не змінить її проєкти.',
     bankSmk37Title: 'SMK-37 записала б банк поверх своїх пресетів, тож жоден не надсилається',
+    bankDx747Title: 'DX747 не приймає банки через MIDI, тож жоден не надсилається',
     bankFeluccaNote: 'Felucca ігнорує банки DX7, тож надсилання цього банку не змінить її пресети.',
     bankFeluccaOrSloopNote:
       'Felucca і SLOOP ігнорують банки DX7, тож надсилання цього банку не змінить пресети FM1.',
@@ -87,6 +88,9 @@ export default {
     fixedFrequencyEntry: 'Frequency (Hz)',
     ratioEntryInvalid: 'Введіть Ratio числом, наприклад 3.5.',
     fixedFrequencyEntryInvalid: 'Введіть частоту в герцах, наприклад 440.',
+    ratioScopeHint: 'Перетягніть убік, щоб змінити Ratio. Утримуйте Shift, щоб змінювати Fine.',
+    frequencyScopeHint:
+      'Перетягніть убік, щоб змінити частоту. Утримуйте Shift для дрібніших кроків.',
     keyboardScaling: 'Scaling',
     breakpoint: 'Breakpoint',
     left: 'Left',
@@ -135,6 +139,8 @@ export default {
     envelopeRate: '{{title}}: Rate {{point}}',
     envelopeLevel: '{{title}}: Level {{point}}',
     chooseAlgorithm: 'Алгоритм {{number}}. Оберіть алгоритм',
+    algorithmWireframe: 'Каркасний 3D-вигляд',
+    algorithmWireframeView: 'Алгоритм {{number}} у вигляді каркаса. Обертайте його стрілками.',
     algorithmNumber: 'Algorithm {{number}}',
     operatorSummary: 'Operator {{number}}, {{role}}',
     operatorSummaryWithAudition: 'Operator {{number}}, {{role}}, {{audition}}',
@@ -144,7 +150,7 @@ export default {
     copyOperatorAction: 'Копіювати оператор {{number}}',
     pasteOperatorAction: 'Вставити оператор {{source}}',
     pasteOperatorFromPatchAction: 'Вставити оператор {{source}} з «{{patch}}»',
-    pasteOperatorEmpty: 'Вставити (спершу скопіюйте оператор або його обвідну)',
+    pasteOperatorEmpty: 'Вставити',
     copyEnvelopeAction: 'Копіювати обвідну оператора {{number}}',
     pasteEnvelopeAction: 'Вставити обвідну оператора {{source}}',
     pasteEnvelopeFromPatchAction: 'Вставити обвідну оператора {{source}} з «{{patch}}»',
@@ -651,6 +657,7 @@ export default {
     },
     startFm1: 'Тепер відкрийте GLOBE на FM1, оберіть Export, а потім банк.',
     startPatch: 'Тепер надішліть патч як дамп одного патча DX7.',
+    receiving: 'Отримуємо…',
     listening: 'Слухаємо «{{input}}». Редактор нічого не надсилає.',
     noMidi: 'MIDI офлайн. Увімкніть MIDI онлайн, щоб слухати.',
     noInput: 'Оберіть як вхід пристрій, що надсилає патчі.',
@@ -895,6 +902,20 @@ export default {
     openFailed:
       'Не вдалося відкрити вікно «Змінити на FM». Перезавантажте сторінку й спробуйте ще раз.',
   },
+  smk37Write: {
+    menuItem: 'Записати на SMK-37…',
+    title: 'Записати {{slot}} «{{patch}}» на SMK-37?',
+    step: 'Спершу на SMK-37 виберіть пресет, який треба замінити, на екрані синтезатора, де показано BANK A–D.',
+    warning:
+      'Цей пресет буде замінено назавжди. SMK-37 не вміє робити резервну копію своїх пресетів, тож скасувати це неможливо.',
+    action: 'Записати патч',
+    writing: 'Записування…',
+    noOutput: 'Виберіть SMK-37 як вихід MIDI і спробуйте ще раз.',
+    sysexUnavailable: 'Дозвольте SysEx, коли вмикаєте MIDI, і спробуйте ще раз.',
+    failed: 'Патч не записано. Перевірте, чи підключено SMK-37, і спробуйте ще раз.',
+    written: '«{{patch}}» записано на SMK-37.',
+    openFailed: 'Не вдалося відкрити запис на SMK-37. Перезавантажте сторінку й спробуйте ще раз.',
+  },
   fm1VaSend: {
     title: 'Надіслати {{bank}} на FM1',
     help: 'Записує {{bank}} поверх одного з банків пресетів FM1. Записуються лише патчі, що відрізняються.',
@@ -971,8 +992,7 @@ export default {
     alreadyAdded: '«{{patch}}» уже є в Обраному.',
     addFailed: 'Не вдалося додати патч до Обраного.',
     empty: 'Обраних патчів ще немає',
-    emptyHelp:
-      'Щоб додати сюди патч, натисніть на його сердечко або перетягніть патч на Обране. Обране можна надіслати на FM1 як банк.',
+    emptyHelp: 'Щоб додати патч, натисніть на його сердечко.',
     sendTitle: 'Надіслати перші 32 обрані патчі як банк; банк призначення оберіть на FM1',
     addFirst: 'Щоб надіслати Обране, спершу додайте до нього патч',
     initNote:
@@ -1097,6 +1117,7 @@ export default {
       'Це незалежний проєкт із відкритим кодом, який не пов’язаний із M-VAVE чи Yamaha та не схвалений ними.',
   },
   settings: {
+    screenSaver: 'Заставка',
     description: 'Оберіть мову інтерфейсу, MIDI-порти та канали.',
     output: 'Вихід',
     inputMonitor: 'Вхід',
@@ -1106,6 +1127,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca або SLOOP {{identity}}',
     firmwareNeedsInput: 'Оберіть FM1 як вхід, щоб редактор зміг визначити його прошивку.',
@@ -1147,17 +1169,13 @@ export default {
     },
     steps: {
       connectTitle: 'Підключіть FM1',
-      connectBody:
-        'Під’єднайте FM1 і ввімкніть перемикач «MIDI онлайн». Першого разу браузер попросить дозволити MIDI.',
+      connectBody: 'Під’єднайте FM1, увімкніть «MIDI онлайн» і дозвольте MIDI.',
       playTitle: 'Слухайте й редагуйте',
-      playBody:
-        'Натисніть на патч, щоб почути його на FM1. Двічі натисніть, щоб відкрити редактор, і збережіть зміни, щоб їх не втратити.',
+      playBody: 'Натисніть на патч, щоб почути. Двічі — щоб редагувати.',
       sendTitle: 'Надішліть на FM1',
-      sendBody:
-        'Надішліть цілий банк кнопкою в його заголовку, а потім виберіть, куди він потрапить на FM1.',
+      sendBody: 'Надішліть банк із його заголовка й виберіть місце на FM1.',
       backupTitle: 'Робіть резервні копії',
-      backupBody:
-        'FM1 не може надсилати свої банки назад, тож банки тут — єдина копія. Завантажте резервну копію через «Дії з бібліотекою».',
+      backupBody: 'Банки є лише тут: збережіть копію через «Дії з бібліотекою».',
     },
     firmwareTitle: 'Baud Girl (FM-1+VA)',
     firmwareBody:
@@ -1173,11 +1191,14 @@ export default {
     blackGreen: 'Чорно-зелений',
     coolGray: 'Холодний сірий',
     whiteBlue: 'Біло-блакитний',
+    pink: 'Рожевий',
     smkWhite: 'Білий',
   },
   editor: {
     selectedVoiceNotice:
       'На V16 цей патч потрапляє на Voice, обрану на екрані FM1. Зміни звучать наживо лише на MIDI-каналі 1 або All; щоб почути його, оберіть Voice на каналі {{channel}}.',
+    dx747Notice:
+      'На DX747 цей патч потрапляє на партію на каналі {{channel}}. Якщо жодна партія не має цього каналу, нічого не відбувається.',
     effectsSharedNotice:
       'На V16 усі вісім Voice використовують спільні ефекти FM1; вони не належать цьому патчу. Поверніться до бібліотеки й відкрийте Ефекти, щоб змінити або завантажити їх. Натисніть SAVE і оберіть Globe на FM1, щоб зберегти їх.',
     back: 'До банків',
@@ -1217,9 +1238,7 @@ export default {
     save: 'Зберегти до бібліотеки',
     moreSave: 'Інші варіанти збереження',
     resend: 'Повторно надіслати на FM1',
-    resendHelp: 'Надсилає на FM1 поточний патч.',
     revert: 'Повернутися до збереженого',
-    revertHelp: 'Скидає всі зміни після останнього збереження.',
     compare: 'Порівняти зі збереженим',
     showNotice: 'Показати повідомлення про FM1',
     compareShort: 'Порівняти',
@@ -1329,6 +1348,9 @@ export default {
     officialOpenBadgeLabel: 'Прошивка Open від M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'На FM1 працює прошивка Open від M-VAVE, {{release}}, groovebox на вісім доріжок. Патч, який ви клацаєте чи редагуєте, надходить на доріжку на каналі нот, якщо ця доріжка працює на DX7. Банки DX7 вона ігнорує, а керування ефектами нічого не надсилає, бо вона сприйняла б його як зміни своїх доріжок.',
+    dx747BadgeLabel: 'Прошивка DX747, {{release}}',
+    dx747BadgeTitle:
+      'На FM1 працює DX747, {{release}}: до восьми партій, кожна на власному каналі. Патч, який ви клацаєте чи редагуєте, надходить на партію на каналі нот. Банків прошивка не приймає, а редактор не надсилає ні Program Change, ні керування ефектами.',
     smk37BadgeLabel: 'Прошивка SMK-37 від M-VAVE, {{release}}',
     smk37BadgeTitle:
       'Клавіатура SMK-37 від M-VAVE, {{release}}. Патчі надходять на неї як незбережені зміни.',
@@ -1680,5 +1702,9 @@ export default {
       'Доріжка {{track}} працює на {{engine}}, який не приймає патч, тому нічого не надіслано. Перемкніть доріжку {{track}} на DX7 на FM1 або оберіть канал нот доріжки, що працює на DX7.',
     unread:
       'FM1 не повідомив, на якому рушії працює доріжка {{track}}, тому патч не надіслано. Перевірте, чи FM1 підключено, і спробуйте ще раз.',
+  },
+  attract: {
+    pressAnyKey: 'НАТИСНІТЬ БУДЬ-ЯКУ КЛАВІШУ',
+    switchOff: 'Вимкнути заставку можна в Налаштуваннях ⋮',
   },
 }

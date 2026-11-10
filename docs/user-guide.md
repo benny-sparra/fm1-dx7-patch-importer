@@ -5,7 +5,9 @@ see the [README](../README.md).
 
 ## Welcome and guide
 
-A first visit opens a short welcome: what the app does and three steps to start. **Full guide** turns it into the guide. Once closed, by **Start editing** or **✕**, it does not open itself again in that browser. The **Help** button (**?**) in the header opens the guide whenever you want it; beside it, the colour swatch chooses the colour of the FM1 the page follows, and the **⋮** settings menu holds the language and MIDI settings. Its **Getting started** tab explains connecting, playing and editing, sending, and keeping a backup, and, once the FM1 is identified as running Baud Girl's FM-1+VA, what that firmware adds. Its **Keyboard shortcuts** tab lists the shortcuts below.
+A first visit opens a short welcome: what the app does, three steps to start, and a glowing outline of the FM1 turning on a turntable, which you can drag or flick, or turn with the arrow keys, to look around it (it holds still if your system asks for reduced motion). **Full guide** turns it into the guide. Once closed, by **Start editing** or **✕**, it does not open itself again in that browser. The **Help** button (**?**) in the header opens the guide whenever you want it; beside it, the colour swatch chooses the colour of the FM1 the page follows, and the **⋮** settings menu holds the language and MIDI settings. Its **Getting started** tab explains connecting, playing and editing, sending, and keeping a backup, and, once the FM1 is identified as running Baud Girl's FM-1+VA, what that firmware adds. Its **Keyboard shortcuts** tab lists the shortcuts below.
+
+Leave the page untouched for three minutes and it shows a screen saver: the FM1 drifts across the dimmed page, as an arcade machine does between games. Any key, a mouse move, or a tap brings the page back, and does nothing else. It waits while a dialog is open, while your changes are saving, while MIDI is going to or coming from the FM1, and while you are working in another window, and it never appears if your system asks for reduced motion. To turn it off, switch off **Screen saver** in the **⋮** settings menu; the screen saver says so too.
 
 A link to a shared patch opens that patch instead of the welcome.
 
@@ -165,6 +167,13 @@ control, so the FM1's own undo steps match the editor's. Official Open ignores D
 app sends it no Program Change and no effect controls, which it would take as changes to its
 tracks.
 
+DX747, Esben von Buchwald's eight-part multitimbral DX7 firmware, is named **DX747** with the name it
+reports, since that name carries no release. Each of its parts listens on its own MIDI channel, so a
+patch you click, open, or edit goes to the part on the **Note channel** as an unsaved edit of that
+part, and nothing happens when no part has that channel. DX747 takes no bank over MIDI, so **Send
+to FM1** sends none and says why, and the app sends it no Program Change and no effect controls.
+This support was built from DX747's source and has not been run on an FM1 yet.
+
 M-VAVE's SMK-37 keyboard (SMK-37 Pro, SMK-37 Elite, or MKE-P37) runs the FM1's engines. On its
 own firmware the app names it **M-VAVE SMK-37** with its release, such as V15, in the page title
 and on **Send to SMK-37**, and chooses its **Private** MIDI port, the one that answers. Choosing an
@@ -175,6 +184,12 @@ bank dump over its stored presets, and has no way to back them up, so **Send to 
 bank and says why, and neither does a port named SMK-37 whose firmware has not answered. It
 ignores Program Change and the effect controls, so the editor hides the effects; the patch keeps
 them. A port of another FM1 firmware to the SMK-37 shows as **Not identified**.
+
+To keep a patch on the SMK-37, select the preset to replace on its synth screen, where **BANK A**
+to **BANK D** shows, then choose **Write to SMK-37…** in the patch's ⋮ menu. The SMK-37 cannot
+be told which preset to replace or send one back, and cannot back up its presets, so the write
+replaces the preset you selected for good. It is offered on the SMK-37's V15, the release it was
+tested on.
 
 To move your FM1 between these firmwares, see [Switching FM1 firmware](switching-firmware.md).
 
@@ -350,6 +365,8 @@ If you also play the FM1 from a MIDI keyboard, keep the keyboard off the effects
 The editor is laid out as a rack. On a wide window (1280 pixels or more) the six operators are rows of a table under one set of column headings: ratio, detune, velocity, amp mod, rate scaling, the four envelope rates and levels, and output. Each value sits directly under the same value for the next operator, so you can compare them at a glance. Click a row to open that operator: its full controls grow in beneath its row, which keeps showing its readouts, while the row that was open folds away. On narrower windows the operators are columns instead: five show a compact readout, and the open operator takes a full-width row of its own. Every row or column has its own output slider and mute and solo buttons, so an operator can be trimmed or silenced without opening it.
 
 The open operator's **Ratio** field takes the ratio you want typed in, such as 3.5, so you don't have to work out Coarse and Fine yourself. Press Enter, or leave the field, and Coarse and Fine move to the nearest ratio the FM1 can play; the field then shows that ratio, which may differ slightly from what you typed. In Fixed mode the field is **Frequency (Hz)** and takes hertz, such as 440 or 1.2k. A comma works as the decimal point, Escape puts the current value back, and one Undo reverses the change.
+
+Beside the field, a small scope draws the operator's wave. In Ratio mode a dim dashed wave at 1.00 runs behind it, so a ratio of 3 shows three cycles to its one, and a detuned operator slowly slides against it. Drag the scope sideways to change the ratio one whole step at a time, or hold Shift to change Fine; in Fixed mode a drag moves the frequency, and Shift makes the steps smaller. Each drag is one undo step. The Coarse and Fine knobs set the same values from the keyboard.
 
 The algorithm diagram below the operators shows each operator's frequency under its number: a ratio such as 14.00, or a fixed frequency in Hz. Carriers are drawn in amber and modulators in the accent colour, so you can see which ratios you hear directly and which ones shape the tone.
 

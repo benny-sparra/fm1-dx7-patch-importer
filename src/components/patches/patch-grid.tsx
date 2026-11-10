@@ -76,6 +76,7 @@ type PatchGridProps = {
   onPatchDownload?: (patch: Patch) => void
   onPatchReplace?: (patch: Patch) => void
   onPatchShare?: (patch: Patch) => void
+  onPatchWriteToSmk37?: (patch: Patch) => void
   onPatchMove: (patch: Patch, target: Patch) => void
   /** A slot dragged onto a bank tab in the `toolbar`, other than its own bank's. */
   onPatchDropOnBank?: (patch: Patch, bank: string) => void
@@ -132,6 +133,7 @@ export function PatchGrid({
   onPatchDownload,
   onPatchReplace,
   onPatchShare,
+  onPatchWriteToSmk37,
   onPatchMove,
   onPatchDropOnBank,
   onPatchEdit,
@@ -351,6 +353,7 @@ export function PatchGrid({
                             onDownload={onPatchDownload}
                             onReplace={onPatchReplace}
                             onShare={onPatchShare}
+                            onWriteToSmk37={onPatchWriteToSmk37}
                             onEdit={onPatchEdit}
                             onNavigate={navigateSlots}
                             onSelect={onPatchSelect}
@@ -376,7 +379,13 @@ export function PatchGrid({
                 ) : extraResults ? null : emptyState ? (
                   emptyState
                 ) : (
-                  <div className="dither-well grid min-h-72 place-items-center border border-dashed border-[var(--crt-line)] p-6 text-center">
+                  <div
+                    className={cn(
+                      'dither-well grid min-h-72 place-items-center border border-dashed border-[var(--crt-line)] p-6 text-center',
+                      // An empty bank, not a search that matched nothing, sits on a horizon.
+                      !isBankLoaded && 'synthwave-horizon',
+                    )}
+                  >
                     <div className="max-w-md border border-[var(--crt-line)] bg-[var(--crt-bg-panel3)] p-6">
                       <FileMusic className="mx-auto size-10 text-[var(--crt-acc-dim)]" />
                       <h3 className="font-dot-matrix mt-3 text-base font-bold tracking-[0.08em] text-[var(--crt-acc-lt)] uppercase">
