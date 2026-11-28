@@ -2794,6 +2794,62 @@ check and drops an effect. The Effects view offers the reordering through the pr
 The order is not part of an FX preset. Nothing here is the OTA or loader path: object 4 is the
 settings block, and objects 5 and 8, `0x30`, and the loader stay **Dangerous / excluded**.
 
+#### Voices checked in an emulator (2026-11-28)
+
+The Voice findings above were run on M-VAVE's stock V16 firmware, unchanged, in Joakim Eriksson's
+[fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT; commit of 2026-11-28 on `master`),
+booted from `FM-1_016.fwsc` (SHA-1 `0e65a328…9b2936`). It emulates both cores, the front panel,
+the MIDI IN jack, and the USB controller with a host, so messages went in as a computer would send
+them over USB-MIDI or through the TRS jack, and the eight Voice records (`0x01C3508E`) and the
+selected Voice (`0x01C33EEB`) were read from RAM after each run. Nothing was sent to an FM1.
+
+**What this adds.** The emulator runs the firmware itself, so these results are stronger than the
+static reading, but an emulator can differ from the chip (its own README marks parts not checked on
+a real FM1). They stay **Likely**, now checked in an emulator. A result that hardware contradicts
+goes with the hardware.
+
+**The Voice record, settled.** Each 12-byte record is: preset, channel (0 = All), level, pan, On/Off,
+bend up, bend down, glide on, glide time, then three bytes for Fine Tune and the rest, all 0 at
+start-up. On an emulator with an empty settings area (no stored Globe block) the defaults are Voice
+1 On on All, Voice 2 Off on All, and Voices 3–8 Off on channels 3–8, each playing the preset with
+its own number less one. Effect Ch is 2 (block byte 6 reads 1). That is what fm1-emu's README means
+by the stock firmware "listening on channel 2": the effect channel, not a Voice. A real FM1 starts
+from its stored Globe block instead.
+
+| Test                                                                                                                                                                                                              | Result                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Program Change on channel 1, and on channel 5                                                                                                                                                                     | Voice 1 (on All) took both; no other Voice changed.                                                                                                                                     |
+| `F0 22 24 36 01 05 32 F7`                                                                                                                                                                                         | Voice 2 became On with preset byte 5 (006) and level 50, keeping its channel; Voice 1's level became 50 (100 − 50). As the reading said.                                                |
+| Object 4 read (`0x23`)                                                                                                                                                                                            | 184 bytes: the 8-byte request prefix (object, offset, length) echoed, then the 176-byte block.                                                                                          |
+| Object 4 write (`0x22`) of one byte each: channel, bend up, glide time, glide on                                                                                                                                  | Each answered status 0 and changed that byte of the **selected** Voice's record (Voice 1) alone.                                                                                        |
+| Object 4 write of octave or Effect Ch                                                                                                                                                                             | Status 0; no Voice record changed.                                                                                                                                                      |
+| Object 4 write of the preset (byte 2), alone or with the channel                                                                                                                                                  | Refused (status 1, nothing applied), for every new value tried; writing the same preset back answered 0. The reading had the preset among the writable fields: **Needs hardware test**. |
+| Object 4 channel write with Voice 3's page open on the FM1 (Globe, KNOB3)                                                                                                                                         | Still Voice 1. Opening a Voice's page edits that Voice but does not select it, so a write follows the selected Voice, not the page shown.                                               |
+| Every CC 0–119 at 0, 64, and 127 on all 16 channels; CC 120–127 on channels 1–2; NRPN and RPN on channels 1–2 (CC 99/98 and 101/100, every MSB, nine LSBs, CC 6 and 38)                                           | No Voice record and no selected Voice changed.                                                                                                                                          |
+| `F0 22 24 xx` for every `xx` but `35` (the loader), six payload shapes each; `F0 22 aa 36` for every `aa`; `F0 43` substatus `0n`–`7n` and `01`–`21` with 32 group bytes; universal inquiry, GM On, master volume | Only `F0 22 24 36` changed a Voice. A positive control (a CC sweep with `F0 22 24 36` at the end) showed the harness sees a change.                                                     |
+| The same through the TRS MIDI IN jack                                                                                                                                                                             | A DX7 parameter change, `F0 22 24 36`, and Program Change act as over USB; an object 4 write does nothing there, so the updater protocol is USB only.                                   |
+
+**What it settles for the editor.** The emulator found no message that reaches a Voice other than
+the selected one, apart from `F0 22 24 36` on Voice 2, which agrees with the reading: automatic Voice
+setup is still not possible on V16. It narrows object 4 further, since in the emulator its write
+cannot change the preset at all, so channel, bend, and glide on the selected Voice are all it could
+set. `F0 22 24 36` stays **Dangerous / excluded**.
+
+**Two things only hardware can answer.** A forum user (topic 23, reply 15) reports that SysEx over
+the TRS jack does not reach V16, where the emulator takes it; the emulator's jack may be more
+forgiving than the FM1's. And how the FM1's own controls select a Voice was not found in the
+emulator: neither opening a Voice's page nor any single key, knob, or button-and-knob combination
+tried changed the selected Voice. The front-panel handler (`FUN_020121cc`) selects one through an
+eight-item list (`FUN_020009f4` with 8 items, then `FUN_02008994`), whose opening event was not
+traced.
+
+**How to repeat it.** `cargo build --release -p fm1-live` in a checkout, then
+`fm1-live --fwsc FM-1_016.fwsc --usb --midi none --shot 3000` with
+`FM1_USB_SEND='2000:<hex>'` (USB), `FM1_BENCH_KEYS='2000:m<hex>'` (TRS jack) or key and knob
+names (`2000:GLO,2150:GLO^,2400:e4:+1`), and `FM1_DUMPRAM=FILE` for the 1 MiB of RAM from
+`0x01C00000`. A run takes about a second; `fm1-emu` with `--break-pc` stops at a firmware address
+but runs about a hundred times slower.
+
 #### Live FX read: offline preparation (2026-11-02)
 
 Object 5's low-offset live read, approved as an operation on 2026-11-02, has its request, reply
