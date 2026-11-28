@@ -62,7 +62,9 @@ inside the same queue turn as the dump, so a second click cannot land between th
 3. No part on the note channel: send nothing, and show an `InfoNotice` naming the channel and how
    to fix it (choose the part's channel as the note channel, or give a part this channel on the
    FM1).
-4. A part: send the dump. The notification names the part and, for a layered part, the layer:
+4. No answer, or an answer this release cannot read (another image version, a damaged reply):
+   send the dump as today, with the notice as it is today.
+5. A part: send the dump. The notification names the part and, for a layered part, the layer:
    "Sent PIANO 1 to part 3, layer 2 of 3."
 
 The voice editor checks once as it opens. Live edits trust that check rather than reading before
@@ -110,11 +112,11 @@ MIDI switched off, or unmount cancels it (AGENTS.md).
 - Channel-addressed parameter changes for live edits (`dx747-research.md`), which wait for a
   hardware run.
 
-## Open questions for Ben
+## Decisions
 
-1. With no part on the note channel, send nothing and say so (recommended, as Official Open does
-   for a channel without a track), or send anyway as today?
-2. If the FM1 does not answer the read, send the dump as today (recommended, since the dump is
-   harmless and the read is only a guide), or send nothing, as Official Open does?
-3. Refresh on events only (recommended), or poll STATE_CRC every few seconds while the editor is
-   open, so a change on the FM1's panel shows without a send?
+1. With no part on the note channel, a slot click or the editor's opening send sends nothing and
+   says so (Ben, 2026-11-28), as Official Open does for a channel without a track.
+2. If the FM1 does not answer the read, the dump is sent as today: it is harmless, and the read is
+   only a guide. (The recommendation, which Ben did not change on 2026-11-28.)
+3. The part status refreshes on events only, with no STATE_CRC polling. (The recommendation, which
+   Ben did not change on 2026-11-28.)
