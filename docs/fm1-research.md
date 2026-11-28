@@ -2843,12 +2843,29 @@ tried changed the selected Voice. The front-panel handler (`FUN_020121cc`) selec
 eight-item list (`FUN_020009f4` with 8 items, then `FUN_02008994`), whose opening event was not
 traced.
 
+**More V16 checks in the emulator (2026-11-28).** The same set-up, run on the questions the
+hardware runs left open. All of these are **Likely**, checked in an emulator.
+
+| Question                                                                        | What the emulator did                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is the single-voice dump's gate (`0x01C3402C`) open?                            | Set (1) after start-up, even from the emulator's empty flash, where the firmware builds and saves a new FX library, as the static reading says. A dump on channel 1 then reached the edit buffer (`0x01C35F28`: its name and algorithm). What happens when the library cannot load was not tried.                                                                                 |
+| Does the effect-order write (27 bytes at `0x92`) touch anything else, or Flash? | Status 0. The block read back afterwards differed in byte 0 of entries 0–5 alone (`0x92`, `0x95` … `0xA1`), and the live chain followed. The flash trace held the same 241 programs, all at start-up, as a run that only read the block: nothing reached Flash.                                                                                                                   |
+| Does an edit reach every Voice playing the same preset?                         | Yes. With Voice 2 switched on to Voice 1's preset (`F0 22 24 36`), one algorithm change on channel 1 rewrote a second engine block (`0x01C303C0`) beside Voice 1's (`0x01C30300`). With Voice 2 on another preset, only Voice 1's changed. Not listened to.                                                                                                                       |
+| Does CC 7 set one Voice's level?                                                | No: it is one volume for the whole FM1. It is taken only on a channel some Voice that is on listens to (nothing on channel 9 or on the effect channel). With Voice 1 on channel 3 and Voice 2 on All, CC 7 = 0 on channel 5, which only Voice 2 hears, silenced a note on channel 3 that Voice 1 played too (RMS 713 to 0). CC 11 moves the same output gain, gated the same way. |
+| Does CC 10 set one Voice's pan?                                                 | No effect at all: left and right stayed at 569 and 566 RMS at CC 10 = 0 and 127, and no Voice record changed.                                                                                                                                                                                                                                                                     |
+
+So a mix of the Voices (each one's level and pan) cannot be set from the editor on V16, and the
+effect-order write does what `src/lib/v16-settings-block.ts` assumes. GLOBE → Export was not
+re-run here, since the hardware run of 2026-10-26 already captured it.
+
 **How to repeat it.** `cargo build --release -p fm1-live` in a checkout, then
 `fm1-live --fwsc FM-1_016.fwsc --usb --midi none --shot 3000` with
 `FM1_USB_SEND='2000:<hex>'` (USB), `FM1_BENCH_KEYS='2000:m<hex>'` (TRS jack) or key and knob
 names (`2000:GLO,2150:GLO^,2400:e4:+1`), and `FM1_DUMPRAM=FILE` for the 1 MiB of RAM from
 `0x01C00000`. A run takes about a second; `fm1-emu` with `--break-pc` stops at a firmware address
-but runs about a hundred times slower.
+but runs about a hundred times slower. `FM1_FLASH_TRACE=1` lists every flash command, and
+`--record DIR` with `--shot` writes the audio from start-up to `DIR/audio.raw` (44118 Hz stereo,
+16-bit), which the CC 7 and CC 10 checks measured.
 
 #### Live FX read: offline preparation (2026-11-02)
 
