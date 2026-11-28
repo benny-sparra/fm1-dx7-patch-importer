@@ -188,7 +188,8 @@ on an SMK-37 yet.
 DX747, Esben von Buchwald's eight-part multitimbral DX7 firmware, is named **DX747** with the name it
 reports, since that name carries no release. Each of its parts listens on its own MIDI channel, so a
 patch you click, open, or edit goes to the part on the **Note channel** as an unsaved edit of that
-part, and nothing happens when no part has that channel. DX747 takes no bank over MIDI, so **Send
+part, and nothing happens when no part has that channel. The voice editor sends each edit as the
+whole patch, so a knob or slider is heard on the FM1 when you let go of it. DX747 takes no bank over MIDI, so **Send
 to FM1** sends none and says why, and the app sends it no Program Change and no effect controls.
 This support was built from DX747's source and has not been run on an FM1 yet.
 

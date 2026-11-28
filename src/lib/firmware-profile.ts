@@ -42,7 +42,8 @@ export type EffectControllerBase = 0 | 70
  *   engine. Where it is offered, a dump goes to the track on the note channel, and only after
  *   command 0 shows that track running DX7, since a dump to another engine is dropped silently.
  * - `parameterChanges`: DX7 parameter changes reach the voice, so a live edit goes as the one
- *   parameter it changed. Official Open drops them, so there each edit goes as the whole voice.
+ *   parameter it changed. Official Open drops them, and DX747 would take them only on the part's
+ *   channel where the editor's always go to channel 1, so there each edit goes as the whole voice.
  * - `presetRead`: FM-1+VA's preset read, `7D 10` (`readFm1VaPreset`). On any other firmware the
  *   message is an unknown vendor command.
  * - `presetWrite`: FM-1+VA's preset write, `7D 04`, with the read that confirms it.
@@ -157,11 +158,13 @@ const channelMessages = {
 
 const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   checking: { capabilities: channelMessages },
-  // DX747, built on Official Open's code, takes DX7 parameter changes and single-voice dumps on a
-  // part's channel as edits to the part's framed layer, but drops a bank dump and has no effect
-  // controllers at CC 70–93, and a Program Change loads a library voice the editor does not know
-  // (docs/dx747-research.md; read from source, not yet run on hardware).
-  dx747: { capabilities: { parameterChanges: 0, singleVoiceDumps: 0 } },
+  // DX747, built on Official Open's code, takes a single-voice dump on a part's channel as an edit
+  // to the part's framed layer, but drops a bank dump and has no effect controllers at CC 70–93,
+  // and a Program Change loads a library voice the editor does not know. It takes parameter changes
+  // on a part's channel too, but the editor's always go to channel 1, so each edit goes as the
+  // whole voice on the note channel (docs/dx747-research.md, "Checked in an emulator"; not yet run
+  // on hardware).
+  dx747: { capabilities: { singleVoiceDumps: 0 } },
   felucca: { capabilities: channelMessages },
   'fm1-va': {
     capabilities: {

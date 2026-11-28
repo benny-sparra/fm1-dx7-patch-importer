@@ -404,9 +404,9 @@ describe('resolveFirmwareProfile', () => {
     }
   })
 
-  it('sends DX747 parameter changes and single-voice dumps, and nothing else', () => {
+  it('sends DX747 single-voice dumps, and nothing else', () => {
     expect(resolveFirmwareProfile({ identity: 'FM-1_8747747', kind: 'dx747' })).toEqual({
-      capabilities: { ...nothing, parameterChanges: true, singleVoiceDumps: true },
+      capabilities: { ...nothing, singleVoiceDumps: true },
       effectControllerBase: 0,
       family: 'dx747',
       presetWriteTiming: presetsPageTiming,

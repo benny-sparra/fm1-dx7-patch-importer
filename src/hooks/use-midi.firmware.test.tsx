@@ -4,9 +4,11 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { unpackDx7Voice } from '@/lib/dx7'
+import { makeDefaultFm1Effects, makeFm1EditorParameters } from '@/lib/fm1-effects'
 import { fm1IdentityQuery } from '@/lib/fm1-firmware'
 import { makeFm1ParameterPayload } from '@/lib/midi'
 import { midiActivity } from '@/lib/midi-activity'
+import { PatchEditorSession } from '@/lib/patch-editor-session'
 import { makeDemoVoices } from '@/lib/patch-library'
 import {
   dx747IdentityReply,
@@ -34,6 +36,8 @@ vi.mock('webmidi', () => ({ WebMidi: webMidi }))
 vi.mock('@/lib/monitoring', () => ({ reportBankTransferFailure: vi.fn() }))
 
 const voice = makeDemoVoices()[0]
+/** The algorithm, 0–31, in DX7 voice parameter order. */
+const dx7AlgorithmParameter = 134
 
 beforeEach(() => {
   // The identity query waits a second for each answer and a patch sent as parameter changes takes
@@ -373,6 +377,36 @@ describe('useMidi patch sends by firmware', () => {
       reason: 'unsupported',
     })
     expect(ports.output.sendSysex).not.toHaveBeenCalled()
+  })
+
+  it('sends a slot click and every editor edit to DX747 as dumps on the note channel, never channel 1', async () => {
+    const ports = makeFakeFm1Ports({ reply: dx747IdentityReply })
+    const { result } = await connect(ports)
+    act(() => result.current.setChannel(12))
+    ports.output.sendSysex.mockClear()
+
+    // A slot click.
+    await act(async () => {
+      const sent = result.current.sendVoice(voice)
+      await vi.advanceTimersByTimeAsync(100)
+      await expect(sent).resolves.toBe(true)
+    })
+    // The editor opening on the patch, then a change of algorithm.
+    const session = new PatchEditorSession(
+      makeFm1EditorParameters(unpackDx7Voice(voice), makeDefaultFm1Effects()),
+      () => result.current,
+    )
+    session.synchronize('a-1')
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(session.getState().syncState).toBe('live')
+    session.setParameter(dx7AlgorithmParameter, 20, 31)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+
+    const payloads = ports.output.sendSysex.mock.calls.map(([, payload]) => payload)
+    expect(payloads.length).toBeGreaterThanOrEqual(3)
+    // F0 43 0B 00 01 1B: a single-voice dump on channel 12, and no F0 43 10 parameter change.
+    expect(payloads.every((payload) => payload[0] === 0x0b && payload[3] === 0x1b)).toBe(true)
+    expect(payloads.at(-1)?.[4 + dx7AlgorithmParameter]).toBe(20)
   })
 
   it('sends a patch as parameter changes while the firmware is still being checked', async () => {

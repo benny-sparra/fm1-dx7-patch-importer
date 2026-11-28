@@ -287,6 +287,107 @@ for the V16 work), after backing up Official Open's projects, samples, and banks
 
 Record each in `docs/hardware-runs/` and the findings in `docs/fm1-research.md`.
 
+## Checked in an emulator (2026-11-28)
+
+Runs 1–4 above, and the read-only commands of run 5, were run on DX747 itself in Joakim Eriksson's
+[fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT), not on an FM1. Nothing was sent to an
+FM1 or any MIDI port. Every result here is **Likely, from the emulator**: the emulator runs the
+firmware's own code, but it can differ from the chip, so a hardware run still comes before
+production behaviour depends on any of it, and nothing here approves a message for the real FM1.
+DX747's commands 23, 24, 30 and kind 5 stay **Dangerous / excluded** on the FM1.
+
+### Setup
+
+- fm1-emu `master` at `3e94cf0170479ca49b8d6a2228c84d41cfb4cf0f` (2026-11-28), built with
+  `cargo build --release -p fm1-emu -p fm1-live` (rustc 1.100.1).
+- DX747 0.1 as the Firmware Hub publishes it (`https://thefirmwarehub.com/fw/dx747-0.1.fwsc`, the
+  package fm1-emu's `web/firmwares.json` lists): 487,988 bytes, SHA-256
+  `91f9acd06e37cea10d2af519d74a50343507709f5edd69b635d7711b69520934`, the package fm1-emu's
+  `tests/catalog.json` hashes. Its boot screen and HELLO say V01. The emulator starts from a blank
+  flash, so the unit boots with no scene and every engine on library voice 1 (PIANO 1, algorithm 5);
+  booting wrote flash 21 times, and no message below wrote any more.
+- Every message went in over the emulated USB-MIDI cable, as the editor sends it
+  (`fm1-live --fwsc dx747-0.1.fwsc --usb --midi none --shot MS` with `FM1_USB_SEND`); fm1-live
+  prints what the firmware sends back. The identity query, the dumps, and the channel-1 parameter
+  changes were built with the editor's own `fm1IdentityQuery`, `makeDx7SingleVoicePayload`, and
+  `makeFm1ParameterPayload`, from ROM1A voice 1 renamed `EMUTEST747` (algorithm 22). Parameter
+  changes on another channel were the same bytes with the device number changed by hand, since the
+  editor cannot build them (below). The vendor reads were framed with `packSevenBitStream` and
+  `officialOpenChecksum`.
+- State was read from a RAM dump after each run (`FM1_DUMPRAM`) and diffed against one taken
+  without the message. DX747's parts table (`struct dx_parts`: eight parts of channel, level,
+  framed layer, and name, then each engine's owner and level, then the selected part) is at
+  `0x01C1FDF8`, with a second copy at `0x01C22056`; each engine's voice, in VCED order, is at
+  `0x01C3F848 + 0xC0 × engine` (algorithm at +134, name at +145). The state image read over MIDI
+  agreed with both.
+
+### Results
+
+| Run                                                                                                                           | What happened                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Identity query `F0 00 32 45 00 00 00 40 7F F7`                                                                             | Answered in 2 ms: `F0 00 32 45 58 01 00 00 23 4D 5A 44 79 05 67 0D 1A 37 6E 50 39 03 00 … 00 60 0C F7` (41 bytes). The editor's `parseFm1IdentityReply` reads `FM-1_8747747`, `classifyFm1Firmware` gives `dx747`, and the profile lists `parameterChanges` and `singleVoiceDumps` only. Nothing else came back.                                        |
+| Positive controls, default parts                                                                                              | The dump on channel 1 (`F0 43 00 …`) put `EMUTEST747` and algorithm 22 on engine 0 (part 1). The editor's algorithm change, `F0 43 10 01 06 05 F7`, set engine 0's algorithm to 6. No other engine changed.                                                                                                                                             |
+| 2. Dump on channel 8 (`F0 43 07 …`)                                                                                           | Engine 7 (part 8) took it; nothing else changed.                                                                                                                                                                                                                                                                                                        |
+| 2. Dump on channel 10 (`F0 43 09 …`)                                                                                          | Reached DX747's SysEx mailbox (the voice shows in its buffers) but changed no engine, and nothing came back: no part has channel 10.                                                                                                                                                                                                                    |
+| Layered part, from the panel                                                                                                  | LFO removed part 6, freeing engine 5; ENV added it to part 8 as a layer, so part 8 on channel 8 has layers on engines 5 and 7. ALGO framed layer 2 only on the Part screen (SEQ): on the Parts screen it does nothing, as the source says (`ui_input.inc`), though `DX747.md` describes ALGO as framing a layer "on every screen that works on a part". |
+| 3. Algorithm change on channel 8, `F0 43 17 01 06 14 F7`                                                                      | With layer 2 framed, engine 7 alone changed (algorithm 21); with layer 1 framed, engine 5 alone. A dump on channel 8 with layer 2 framed replaced engine 7 only.                                                                                                                                                                                        |
+| 3. The editor's algorithm change, `F0 43 10 01 06 14 F7`, with part 8 layered                                                 | Changed engine 0, part 1, whatever part 8 had framed.                                                                                                                                                                                                                                                                                                   |
+| 4. Part 1 moved to channel 12 (Part screen, KNOB1 four clicks: 9, 10, 11, 12), then the editor's traffic with note channel 12 | The dump, `F0 43 0B …`, landed on engine 0, part 1. The editor's parameter change that follows, `F0 43 10 01 06 05 F7`, changed **nothing**: no part has channel 1. The same change as `F0 43 1B 01 06 1F F7` set engine 0's algorithm to 32. A dump on channel 1 changed nothing either.                                                               |
+| HELLO (23)                                                                                                                    | `'D' 'X'`, protocol 1, flags 0, engines up `FF`, 8 parts, 8 layers, 64 scenes, `V01`, as `CONFIG-PROTOCOL.md` says.                                                                                                                                                                                                                                     |
+| STATE_CRC (24), twice                                                                                                         | CRC `0x5380AE77`, size 346, the same before and after the image and scene reads.                                                                                                                                                                                                                                                                        |
+| State image (1 kind 5, six reads of 2, then 6)                                                                                | Size 346, version 1. It showed the panel's work: selected part 8, part 6 unused, part 8 on channel 8 with layer 2 framed, engines 5 and 7 owned by part 8, every engine's voice PIANO 1, scene 64 (none), scene revision 1. Cancel answered status 0.                                                                                                   |
+| Scene list (30 op 0, index 0)                                                                                                 | Four empty slots, 52 bytes.                                                                                                                                                                                                                                                                                                                             |
+
+Two things about the emulated panel, for anyone repeating this: the first button press after boot
+only leaves the boot screen (the source does the same for the first encoder turn), and SELECT's
+clicks did not land on the part expected, so check the selected part in RAM rather than counting
+clicks.
+
+### What contradicts the profile
+
+**Likely, from the emulator: the editor's parameter changes reach the wrong part on DX747 whenever
+the note channel is not 1.** The `dx747` profile listed `parameterChanges`, and this repo's rules
+said that on DX747 "a dump or a parameter change on the note channel edits that part's framed
+layer". The dump does. But `makeFm1ParameterPayload` always builds `F0 43 10 …`, device 0, which
+DX747 reads as channel 1, so every voice-editor edit went to the framed layer of the part on channel
+1, or nowhere when channel 1 has no part, while the dump the editor sends on opening goes to the
+note channel's part. With note channel 12 (run 4), opening the editor would put the patch on part 1
+and every edit after that would be lost; with part 8 on channel 8 and part 1 on channel 1, edits
+made while looking at part 8 would change part 1's sound. The `editor.dx747Notice` text, "this goes
+to the part on channel {{channel}}", was true of the dump only.
+
+**Fixed (2026-11-28), by the first of two ways considered.** The `dx747` profile no longer lists
+`parameterChanges`, so the voice editor sends every edit as one whole-voice dump on the note
+channel, as it does for Official Open: a knob or slider is heard when the gesture ends, not while it
+moves, and operator mute and solo go as levels in the copy sent. No new message is sent, and the
+notice is now true of every send. `src/hooks/use-midi.firmware.test.tsx` checks that, with DX747 on
+note channel 12, a slot click, the editor's opening send, and an edit all go as `F0 43 0B …` and
+none as `F0 43 10 …`. The other way, kept for later if live edits are wanted: for DX747 only, build
+the parameter change with the note channel's device number, `F0 43 1n …` with n the channel less
+one (run 4's `F0 43 1B …`). It would have to stay DX747's alone, since stock V16 takes parameter
+changes only on channel 1 or All, and it would need a new profile capability and a change to
+`src/lib/midi.ts` and `useMidi`.
+
+Everything else agrees with the profile and with this note: the identity, dumps reaching the framed
+layer of the part on their channel and nothing on a channel without a part, and the read-only
+commands answering as `CONFIG-PROTOCOL.md` says. "What the editor would do with it today", above,
+was written before the `dx747` family existed and describes the Official Open profile.
+
+### How to repeat it
+
+1. `git clone https://github.com/joakimeriksson/fm1-emu` and
+   `cargo build --release -p fm1-emu -p fm1-live`, in a scratch folder.
+2. Download `dx747-0.1.fwsc` into a folder of its own and check its SHA-256 against the one above.
+3. Run `fm1-live --fwsc dx747-0.1.fwsc --usb --midi none --shot 5000` from the fm1-emu checkout,
+   with `FM1_USB_SEND='4200:<hex>;4600:<hex>'` for the messages, `FM1_DUMPRAM=FILE` for the RAM,
+   and `FM1_BENCH_KEYS` for the panel. The layered part:
+   `2000:e0:+7,2300:LFO,2400:LFO^,2700:e0:-7,3000:ENV,3100:ENV^,3300:SEQ,3400:SEQ^,3700:e1:+1`
+   (`e0` SELECT, `e1` ALGORITHM, `e2` KNOB1). Part 1 to channel 12:
+   `2700:HOME,2800:HOME^,3000:SEQ,3100:SEQ^,3600:e2:+4`. A run takes about two seconds; the panel
+   is in `work/panel.ppm`.
+4. Read the parts table and each engine's algorithm and name at the addresses in Setup, and diff
+   against a run without the message. Send a channel-1 dump first as the positive control.
+
 ## Recommended plan
 
 1. **Now (no MIDI, small)**: add the `dx747` family and profile so the editor stops treating DX747
