@@ -346,25 +346,27 @@ clicks.
 ### What contradicts the profile
 
 **Likely, from the emulator: the editor's parameter changes reach the wrong part on DX747 whenever
-the note channel is not 1.** The `dx747` profile lists `parameterChanges`, and this repo's rules
-say that on DX747 "a dump or a parameter change on the note channel edits that part's framed
+the note channel is not 1.** The `dx747` profile listed `parameterChanges`, and this repo's rules
+said that on DX747 "a dump or a parameter change on the note channel edits that part's framed
 layer". The dump does. But `makeFm1ParameterPayload` always builds `F0 43 10 …`, device 0, which
-DX747 reads as channel 1, so every voice-editor edit goes to the framed layer of the part on channel
+DX747 reads as channel 1, so every voice-editor edit went to the framed layer of the part on channel
 1, or nowhere when channel 1 has no part, while the dump the editor sends on opening goes to the
 note channel's part. With note channel 12 (run 4), opening the editor would put the patch on part 1
 and every edit after that would be lost; with part 8 on channel 8 and part 1 on channel 1, edits
 made while looking at part 8 would change part 1's sound. The `editor.dx747Notice` text, "this goes
-to the part on channel {{channel}}", is true of the dump only.
+to the part on channel {{channel}}", was true of the dump only.
 
-The fix is not made here. Two ways, either needing its own change and tests:
-
-- **No new message:** leave `parameterChanges` out of the `dx747` profile, so the voice editor sends
-  every edit as one whole-voice dump on the note channel, as it does for Official Open. A knob or
-  slider is then heard when the gesture ends, not while it moves.
-- **Channel-addressed changes:** for DX747 only, build the parameter change with the note channel's
-  device number, `F0 43 1n …` with n the channel less one (run 4's `F0 43 1B …`). It must stay
-  DX747's alone: stock V16 takes parameter changes only on channel 1 or All. This is a new profile
-  capability and a change to `src/lib/midi.ts` and `useMidi`.
+**Fixed (2026-11-28), by the first of two ways considered.** The `dx747` profile no longer lists
+`parameterChanges`, so the voice editor sends every edit as one whole-voice dump on the note
+channel, as it does for Official Open: a knob or slider is heard when the gesture ends, not while it
+moves, and operator mute and solo go as levels in the copy sent. No new message is sent, and the
+notice is now true of every send. `src/hooks/use-midi.firmware.test.tsx` checks that, with DX747 on
+note channel 12, a slot click, the editor's opening send, and an edit all go as `F0 43 0B …` and
+none as `F0 43 10 …`. The other way, kept for later if live edits are wanted: for DX747 only, build
+the parameter change with the note channel's device number, `F0 43 1n …` with n the channel less
+one (run 4's `F0 43 1B …`). It would have to stay DX747's alone, since stock V16 takes parameter
+changes only on channel 1 or All, and it would need a new profile capability and a change to
+`src/lib/midi.ts` and `useMidi`.
 
 Everything else agrees with the profile and with this note: the identity, dumps reaching the framed
 layer of the part on their channel and nothing on a channel without a part, and the read-only

@@ -292,6 +292,25 @@ function sentCharacters(midi: PatchEditorMidi) {
     ])
 }
 
+describe('PatchEditorSession on DX747', () => {
+  it('sends a drag as one whole-voice dump as it ends, and no parameter change', async () => {
+    const { midi, session } = await openLiveSession(
+      makeMidi({ firmware: { identity: 'FM-1_8747747', kind: 'dx747' } }),
+    )
+    vi.mocked(midi.sendVoice).mockClear()
+
+    session.beginGesture()
+    session.setParameter(0, 10)
+    session.setParameter(0, 30)
+    expect(midi.sendVoice).not.toHaveBeenCalled()
+    session.endGesture()
+
+    await vi.waitFor(() => expect(midi.sendVoice).toHaveBeenCalledOnce())
+    expect(midi.sendParameter).not.toHaveBeenCalled()
+    expect(vi.mocked(midi.sendVoice).mock.calls[0][0].data[0]).toBe(30)
+  })
+})
+
 describe('PatchEditorSession on Official Open', () => {
   const officialOpen = () =>
     makeMidi({ firmware: { identity: 'FM-1_8000012', kind: 'official-open' } })

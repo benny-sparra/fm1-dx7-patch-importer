@@ -426,11 +426,15 @@ open everything an earlier release could have saved.
   matches exactly and before Official Open's pattern. That pattern covers `FM-1_8` and six digits
   from 000000 to 000999 only, so any other `FM-1_8` name is unidentified, since nothing says how a
   later DX747 will number itself. The identity carries no release, so the badge and the firmware
-  setting show the name as reported, as FM-1+VA's do. Its profile lists `parameterChanges` and
-  `singleVoiceDumps` and nothing else: a part is addressed by its own MIDI channel, and a dump or
-  a parameter change on the note channel edits that part's framed layer, as an unsaved edit and
-  nothing when no part has that channel, which the editor cannot see and says in a notice (the
-  voice editor's `editor.dx747Notice`). It drops a bank dump, so **Send to FM1** opens the
+  setting show the name as reported, as FM-1+VA's do. Its profile lists `singleVoiceDumps` and
+  nothing else: a part is addressed by its own MIDI channel, and a dump on the note channel edits
+  that part's framed layer, as an unsaved edit and nothing when no part has that channel, which
+  the editor cannot see and says in a notice (the voice editor's `editor.dx747Notice`). DX747
+  takes parameter changes on a part's channel too, but the editor's are always `F0 43 10`,
+  channel 1, which reached part 1 or nothing whatever the note channel in the emulator run of
+  2026-11-28 (`docs/dx747-research.md`, "Checked in an emulator"), so its profile leaves out
+  `parameterChanges` and the voice editor sends each edit as the whole voice on the note channel,
+  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1** opens the
   title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a Program
   Change loads a library voice the editor does not know, so none is sent. The editor sends no new
   message for it: none of DX747's own vendor commands (23–31) and no `F0 7D 46 4D` command
