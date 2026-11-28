@@ -32,6 +32,7 @@ const midi: ComponentProps<typeof RootLayout>['midi'] = {
   midiAccess: false,
   midiPanicCount: 0,
   outputs: [],
+  queueEffectOrder: vi.fn(),
   selectedInputId: '',
   selectedOutputId: '',
   sendEffectDiagnosticControl: vi.fn(),

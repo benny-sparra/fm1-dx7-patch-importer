@@ -1176,6 +1176,11 @@ export default {
       'Sur la V16, ce son va à la Voice sélectionnée sur l’écran du FM1. Les modifications ne jouent en direct que sur le canal 1 ou All ; pour l’entendre, sélectionnez la Voice du canal {{channel}}.',
     dx747Notice:
       'Sur DX747, ce son va à la partie du canal {{channel}}. Si aucune partie n’utilise ce canal, rien ne se passe.',
+    dx747PartNotice: 'Sur DX747, ce son va à la partie {{part}} du canal {{channel}}.',
+    dx747LayerNotice:
+      'Sur DX747, ce son va à la partie {{part}}, couche {{layer}} sur {{layers}}, du canal {{channel}}.',
+    dx747NoPartNotice:
+      'Aucune partie de DX747 n’utilise le canal {{channel}}, donc ce son n’atteint pas le FM1. Choisissez le canal d’une partie comme canal des notes, ou donnez le canal {{channel}} à une partie sur le FM1.',
     effectsSharedNotice:
       'Sur V16, les huit Voices partagent les effets du FM1 ; ils ne font pas partie de ce patch. Revenez à la bibliothèque et ouvrez Effets pour les modifier ou les rappeler. Appuyez sur SAVE et choisissez Globe sur le FM1 pour les garder.',
     back: 'Retour aux banques',
@@ -1661,6 +1666,15 @@ export default {
       restoreFxFailedBanksKept:
         'Les presets FX de cette sauvegarde n’ont pas pu être enregistrés, votre bibliothèque n’a donc pas été remplacée et aucun preset FX n’a été ajouté. Les banques enregistrées de cette sauvegarde ont été ajoutées d’abord et sont conservées.',
     },
+  },
+  dx747Parts: {
+    part: 'Les sons vont à la partie {{part}} du canal {{channel}}.',
+    partLayer:
+      'Les sons vont à la partie {{part}}, couche {{layer}} sur {{layers}}, du canal {{channel}}.',
+    noPart:
+      'Aucune partie de DX747 n’utilise le canal des notes {{channel}}, donc les sons ne sont pas envoyés. Choisissez le canal d’une partie comme canal des notes dans les réglages MIDI, ou donnez le canal {{channel}} à une partie sur le FM1.',
+    sent: '« {{name}} » envoyé à la partie {{part}}.',
+    sentLayer: '« {{name}} » envoyé à la partie {{part}}, couche {{layer}} sur {{layers}}.',
   },
   officialOpenTracks: {
     sent: '« {{name}} » envoyé à la piste {{track}}. Enregistrez le projet sur le FM1 pour le conserver.',

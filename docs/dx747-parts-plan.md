@@ -1,7 +1,8 @@
 # DX747: knowing which part a patch reaches (plan, 2026-11-28)
 
-> Status: plan. The reads below were approved by the owner on 2026-11-28 (AGENTS.md, "MIDI").
-> Nothing is built yet. Background: [`dx747-research.md`](dx747-research.md), especially "Checked
+> Status: sections 1–4 built (2026-11-28), from the emulator's replies; **Likely** until a run on
+> an FM1 running DX747. The reads below were approved by the owner on 2026-11-28 (AGENTS.md,
+> "MIDI"). Background: [`dx747-research.md`](dx747-research.md), especially "Checked
 > in an emulator (2026-11-28)".
 
 ## The problem

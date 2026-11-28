@@ -1175,6 +1175,11 @@ export default {
       'En la V16, este sonido va a la Voice seleccionada en la pantalla del FM1. Los cambios solo suenan en directo en el canal 1 o All; para oírlo, selecciona la Voice del canal {{channel}}.',
     dx747Notice:
       'En DX747, este sonido va a la parte del canal {{channel}}. Si ninguna parte usa ese canal, no ocurre nada.',
+    dx747PartNotice: 'En DX747, este sonido va a la parte {{part}} del canal {{channel}}.',
+    dx747LayerNotice:
+      'En DX747, este sonido va a la parte {{part}}, capa {{layer}} de {{layers}}, del canal {{channel}}.',
+    dx747NoPartNotice:
+      'Ninguna parte de DX747 usa el canal {{channel}}, así que este sonido no llega al FM1. Elige el canal de una parte como canal de notas, o da el canal {{channel}} a una parte en el FM1.',
     effectsSharedNotice:
       'En V16 las ocho Voices comparten los efectos del FM1; no pertenecen a este patch. Vuelve a la biblioteca y abre Efectos para cambiarlos o recuperarlos. Pulsa SAVE y elige Globe en el FM1 para conservarlos.',
     back: 'Volver a los bancos',
@@ -1660,6 +1665,15 @@ export default {
       restoreFxFailedBanksKept:
         'No se pudieron guardar los presets de FX de esta copia, así que tu biblioteca no se sustituyó y no se añadió ningún preset de FX. Los bancos guardados de esta copia se añadieron antes y se conservaron.',
     },
+  },
+  dx747Parts: {
+    part: 'Los sonidos van a la parte {{part}} del canal {{channel}}.',
+    partLayer:
+      'Los sonidos van a la parte {{part}}, capa {{layer}} de {{layers}}, del canal {{channel}}.',
+    noPart:
+      'Ninguna parte de DX747 usa el canal de notas {{channel}}, así que los sonidos no se envían. Elige el canal de una parte como canal de notas en los ajustes MIDI, o da el canal {{channel}} a una parte en el FM1.',
+    sent: 'Se envió “{{name}}” a la parte {{part}}.',
+    sentLayer: 'Se envió “{{name}}” a la parte {{part}}, capa {{layer}} de {{layers}}.',
   },
   officialOpenTracks: {
     sent: 'Se envió “{{name}}” a la pista {{track}}. Guarda el proyecto en el FM1 para conservarlo.',

@@ -1052,6 +1052,11 @@ export default {
       '在 V16 上，此音色会发送到 FM1 屏幕上选中的 Voice，只有它设在通道 1 或 All 时编辑才会实时生效。要在这里听到，请选中通道 {{channel}} 上的 Voice。',
     dx747Notice:
       '在 DX747 上，此音色会发送到通道 {{channel}} 上的声部。如果没有声部使用该通道，则不会有任何反应。',
+    dx747PartNotice: '在 DX747 上，此音色会发送到通道 {{channel}} 上的声部 {{part}}。',
+    dx747LayerNotice:
+      '在 DX747 上，此音色会发送到通道 {{channel}} 上声部 {{part}} 的第 {{layer}} 层（共 {{layers}} 层）。',
+    dx747NoPartNotice:
+      'DX747 没有声部使用通道 {{channel}}，因此此音色不会到达 FM1。请选择某个声部的通道作为音符通道，或在 FM1 上为某个声部指定通道 {{channel}}。',
     effectsSharedNotice:
       '在 V16 上，全部八个 Voice 共享 FM1 效果；它们不属于此音色。请返回资料库并打开“效果”来更改或调用它们。在 FM1 上按 SAVE 并选择 Globe 可保留这些效果。',
     back: '返回音色库',
@@ -1494,6 +1499,15 @@ export default {
       restoreFxFailedBanksKept:
         '无法保存此备份中的 FX 预设，因此资料库未被替换，也没有添加任何 FX 预设。此备份中已保存的音色库已先行添加并保留。',
     },
+  },
+  dx747Parts: {
+    part: '音色会发送到通道 {{channel}} 上的声部 {{part}}。',
+    partLayer:
+      '音色会发送到通道 {{channel}} 上声部 {{part}} 的第 {{layer}} 层（共 {{layers}} 层）。',
+    noPart:
+      'DX747 没有声部使用音符通道 {{channel}}，因此不会发送音色。请在 MIDI 设置中选择某个声部的通道作为音符通道，或在 FM1 上为某个声部指定通道 {{channel}}。',
+    sent: '已将“{{name}}”发送到声部 {{part}}。',
+    sentLayer: '已将“{{name}}”发送到声部 {{part}} 的第 {{layer}} 层（共 {{layers}} 层）。',
   },
   officialOpenTracks: {
     sent: '已将“{{name}}”发送到音轨 {{track}}。请在 FM1 上保存工程以保留它。',

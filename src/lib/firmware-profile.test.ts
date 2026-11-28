@@ -12,6 +12,7 @@ const nothing = {
   liveEffectsRead: false,
   multitimbral: false,
   parameterChanges: false,
+  partStateRead: false,
   presetEffects: false,
   presetRead: false,
   presetWrite: false,
@@ -404,9 +405,9 @@ describe('resolveFirmwareProfile', () => {
     }
   })
 
-  it('sends DX747 single-voice dumps, and nothing else', () => {
+  it('sends DX747 single-voice dumps and reads its parts, and nothing else', () => {
     expect(resolveFirmwareProfile({ identity: 'FM-1_8747747', kind: 'dx747' })).toEqual({
-      capabilities: { ...nothing, singleVoiceDumps: true },
+      capabilities: { ...nothing, partStateRead: true, singleVoiceDumps: true },
       effectControllerBase: 0,
       family: 'dx747',
       presetWriteTiming: presetsPageTiming,

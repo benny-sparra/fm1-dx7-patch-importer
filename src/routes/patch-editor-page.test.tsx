@@ -61,6 +61,7 @@ function setup(
     sendParameter: vi.fn(() => true),
     sendVoice: vi.fn(async () => true),
     sysexAvailable: true,
+    trackDelivery: null,
     ...overrides,
   }
   const onBack = vi.fn()
@@ -140,6 +141,38 @@ describe('PatchEditorPage MIDI paths', () => {
       ),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show FM1 note' })).toBeTruthy()
+  })
+
+  it('says on DX747 which part and layer the opening send reached', () => {
+    setup({
+      channel: 8,
+      firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
+      trackDelivery: {
+        announce: true,
+        delivery: {
+          channel: 8,
+          name: 'INIT',
+          part: { layer: 2, layers: 2, part: 8, voiceName: 'PIANO 1' },
+          type: 'sent-to-part',
+        },
+      },
+    })
+
+    expect(
+      screen.getByText('On DX747 this goes to part 8, layer 2 of 2, on channel 8.'),
+    ).toBeTruthy()
+  })
+
+  it('says on DX747 that no part has the note channel when the opening send found none', () => {
+    setup({
+      channel: 6,
+      firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
+      trackDelivery: { announce: true, delivery: { channel: 6, type: 'no-part' } },
+    })
+
+    expect(
+      screen.getByText(/^No DX747 part has channel 6, so this patch does not reach/),
+    ).toBeTruthy()
   })
 
   it('says which part the patch reaches on DX747 in German', async () => {
@@ -887,6 +920,7 @@ describe('PatchEditorPage operator copy and paste', () => {
       sendParameter: vi.fn(() => true),
       sendVoice: vi.fn(async () => true),
       sysexAvailable: true,
+      trackDelivery: null,
     }
     const view = renderWithToasts(<ClipboardHarness midi={midi} patch={firstPatch} />)
     await waitFor(() => expect(midi.sendEffectSettings).toHaveBeenCalledTimes(1))
@@ -1052,6 +1086,7 @@ describe('PatchEditorPage operator copy and paste', () => {
       sendParameter: vi.fn(() => true),
       sendVoice: vi.fn(async () => true),
       sysexAvailable: true,
+      trackDelivery: null,
     }
     const onBack = vi.fn()
     renderWithToasts(
@@ -1431,6 +1466,7 @@ function renderWithRecord(firmware: Fm1Firmware, record?: Uint8Array) {
         sendParameter: vi.fn(() => true),
         sendVoice: vi.fn(async () => true),
         sysexAvailable: true,
+        trackDelivery: null,
       }}
       onBack={vi.fn()}
       onCopyOperator={vi.fn()}
