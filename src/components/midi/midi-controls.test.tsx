@@ -105,6 +105,13 @@ describe('MidiSettingsMenu firmware', () => {
     expect(screen.queryByText(/M-VAVE Open/)).toBeNull()
   })
 
+  it('names FM Lab by its own name, not as Felucca', () => {
+    renderSettings({ identity: 'FM-1_974', kind: 'fm-lab' })
+
+    expect(screen.getByText('FM Lab FM-1_974')).toBeTruthy()
+    expect(screen.queryByText(/Felucca/)).toBeNull()
+  })
+
   it('names an SMK-37 by its model', () => {
     renderSettings({ identity: 'SMK-37 Pro_015', kind: 'smk37' })
 
@@ -414,6 +421,41 @@ describe('MidiFirmwareBadge', () => {
     expect(screen.getByText('DX747 firmware, FM-1_8747747')).toBeTruthy()
     expect(container.textContent).toContain('DX747FM-1_8747747')
     expect(screen.getByTitle(/^The FM1 runs DX747, FM-1_8747747: up to eight parts/)).toBeTruthy()
+  })
+
+  it('names FM Lab with the name it reports, and says what it takes', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'FM-1_974', kind: 'fm-lab' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('FM Lab firmware, FM-1_974')).toBeTruthy()
+    expect(container.textContent).toContain('FM LABFM-1_974')
+    expect(screen.getByTitle(/^The FM1 runs FM Lab, FM-1_974, a DX7 synth\./)).toBeTruthy()
+  })
+
+  it('names FM Lab in German', async () => {
+    await setLocale('de')
+
+    render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'FM-1_974', kind: 'fm-lab' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('FM-Lab-Firmware, FM-1_974')).toBeTruthy()
+    expect(
+      screen.getByTitle(/^Auf dem FM1 läuft FM Lab, FM-1_974, ein DX7-Synthesizer\./),
+    ).toBeTruthy()
   })
 
   it('names DX747 in Ukrainian', async () => {

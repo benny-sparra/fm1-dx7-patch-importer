@@ -234,7 +234,7 @@ open everything an earlier release could have saved.
   for the ports in use arrives. An answer holds only while its ports stay selected: WebMidi hands
   back the same port objects when a device returns, so forget the answer when a port goes away or
   MIDI is switched off, rather than matching it by port identity. FM-1+VA is `FM-1_020` to `FM-1_899` but for the 700s, which community firmwares such as PERF-1 (`FM-1_700`) and FMER (`FM-1_736`) use and which stay unidentified, and Felucca, which names
-  release X.Y `FM-1_9XY`, is `FM-1_900` to `FM-1_999`. M-VAVE's Official Open is
+  release X.Y `FM-1_9XY`, is `FM-1_900` to `FM-1_999` but for FM Lab's `FM-1_970` to `FM-1_979`. M-VAVE's Official Open is
   `FM-1_8` and six digits (`FM-1_8000012` is V12), `FM1_COMMUNITY_` and a number, or
   `FM1_OFFICIAL_OPEN`, the names its updater accepts; its SMK-37 port, SMK37 OPEN, is
   `SMK-37 Pro_8` or `SMK-37 Elite_8` and six digits (`SMK-37 Pro_8000001` is V1), or
@@ -252,8 +252,8 @@ open everything an earlier release could have saved.
   firmware's behaviour is assumed for it. Felucca ignores DX7 voice data, Program Change, and the
   effect controllers, so it gets the cautious parameter changes like an unidentified firmware, and
   the badge, firmware setting, and bank instructions say that patches do not reach it. Analytics
-  records only the family (`fm1_identified`: `mvave`, `fm1-va`, `felucca`, `official-open`, `smk37`, or
-  `unidentified`),
+  records only the family (`fm1_identified`: `mvave`, `fm1-va`, `felucca`, `fm-lab`, `official-open`,
+  `smk37`, `dx747`, or `unidentified`),
   once per family per page load so the split counts sessions rather
   than reconnections; the name and version, such as `FM-1_089`, stay out of analytics and
   monitoring, because a release has few enough FM1s on it to single one out.
@@ -457,6 +457,21 @@ open everything an earlier release could have saved.
   so not even command 0) stay **Dangerous / excluded** until the owner approves each here. This
   is Likely, from DX747's source (v0.1 beta, read 2026-11-06), and **Needs hardware test**: the
   runs listed in `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
+- FM Lab (jsmith13's DX7 synth built on Dinghy; `docs/fm-lab-research.md`) names release X.Y
+  `FM-1_97Y`, its minor version alone, so the editor matches `FM-1_970` to `FM-1_979` as the
+  `fm-lab` family before Felucca's 900s, and the badge and firmware setting show the name as
+  reported, since its major version is not in it. Its profile lists `bankDumps` and
+  `singleVoiceDumps` and nothing else: a single-voice dump is an unsaved edit that its own SAVE
+  keeps; it ignores DX7 parameter changes, so the voice editor sends each edit as the whole voice;
+  a Program Change selects its factory voices first, which are not the editor's slots; and its
+  default controller routes take CC 1, 7, 10, 11, 71, 74, 91, and 93 on every channel, so no effect
+  controller is sent. A bank dump replaces the user bank it is on, `U1` to `U8`, and is saved at
+  once, so **Send to FM1** asks the user to turn PRESETS to that bank first, and the log and the
+  notification say where the bank went rather than asking for a destination (the `FmLab` variants
+  of `banks.sentStatus` and `favourites.sent`). Its dump requests, which it answers, are a new
+  message and stay unsent until approved here. This is Likely, from FM Lab 1.4.0's source, and
+  **Needs hardware test**: the runs in `docs/fm-lab-research.md` come first. Analytics records
+  the family `fm-lab` only.
 - On DX747 the owner approved, on 2026-11-28, reading its parts, and nothing else of its protocol:
   command 23 (HELLO), command 24 (STATE_CRC), and the state image, command 1 with kind 5 and
   target 0, then command 2 for chunks of 64 bytes or fewer, then command 6. Each reads and changes
@@ -788,13 +803,13 @@ open everything an earlier release could have saved.
 npm run build`, since `resolveSentryRelease` puts it in the entry. A local build without one
   read 25 B of headroom where CI's was 13 B over.
 - Vite's manifest is used by `npm run bundle:check` to follow all transitive static JavaScript imports.
-  Dynamic imports are excluded. Do not weaken or bypass the 172 KiB gzip budget; raising it needs
+  Dynamic imports are excluded. Do not weaken or bypass the 173 KiB gzip budget; raising it needs
   explicit approval, as the drag-to-bank copy's raise from 148 KiB, workspace backup's raise from
   149 KiB, React 19.3's raise from 151 KiB, the FM-1+VA header photos' raise from 162 KiB,
   reading FM-1+VA presets from the FM1's raise from 163 KiB, Vite 8.3.2's raise from 164 KiB,
   the sweep's accessibility fixes' raise from 165 KiB, and sending patches to Official Open's DX7
   tracks' raise from 166 KiB (approved 2026-10-16), the patch menu's headings' raise from
-  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), the review fixes' raise from 171 KiB (approved 2026-11-17: the saved-bank expected-record checks in `patch-library-storage.ts`, about 260 B, the saved banks' guarded reload in `usePatchLibrary`, about 60 B, and the editor's focus return to its slot in `App`, about 40 B; loading the check on demand cost 155 B more, as Rolldown split shared code out of the entry), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
+  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), the review fixes' raise from 171 KiB (approved 2026-11-17: the saved-bank expected-record checks in `patch-library-storage.ts`, about 260 B, the saved banks' guarded reload in `usePatchLibrary`, about 60 B, and the editor's focus return to its slot in `App`, about 40 B; loading the check on demand cost 155 B more, as Rolldown split shared code out of the entry), FM Lab's raise from 172 KiB (approved 2026-11-29, about 640 B: its family, badge, firmware setting, bank steps, and the bank-sent messages that say where FM Lab put the bank, all in the entry, since the bank dialog and the librarian page are eager), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
   family, badge, bank guard, port and input choice, and the device name in the title and on
   Send, about 400 B) had. That send costs about 380 B in the entry:
   its branch and state in `useMidi`, the track status's lazy mount in `RootLayout`, two profile

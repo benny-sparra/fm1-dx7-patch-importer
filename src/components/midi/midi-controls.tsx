@@ -77,6 +77,12 @@ const firmwareBadges = {
     product: null,
     title: 'midi.dx747BadgeTitle',
   },
+  'fm-lab': {
+    label: 'midi.fmLabBadgeLabel',
+    maker: 'FM LAB',
+    product: null,
+    title: 'midi.fmLabBadgeTitle',
+  },
   felucca: {
     label: 'midi.feluccaBadgeLabel',
     maker: 'HÜGELTON',
@@ -213,6 +219,8 @@ function firmwareName(firmware: MidiController['firmware'], t: TFunction) {
       return t('settings.firmwareOfficialOpen', { identity: firmware.identity })
     case 'dx747':
       return t('settings.firmwareDx747', { identity: firmware.identity })
+    case 'fm-lab':
+      return t('settings.firmwareFmLab', { identity: firmware.identity })
     case 'felucca':
       return mayBeSloop(firmware)
         ? t('settings.firmwareFeluccaOrSloop', { identity: firmware.identity })

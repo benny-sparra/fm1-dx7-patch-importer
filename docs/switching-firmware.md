@@ -250,6 +250,7 @@ The app asks which firmware the FM1 runs whenever it reconnects, and sends patch
 | Felucca       | `FM-1_9XY`, shown as X.Y                        | 155 parameter changes                         | Its port is named Felucca, so choose it yourself; it plays notes but ignores DX7 patches                       |
 | SLOOP         | `FM-1_900`, every release                       | 155 parameter changes                         | Shown as Felucca or SLOOP, since a Felucca development build reports the same name; port and MIDI as Felucca   |
 | Official Open | `FM-1_8` and six digits (`FM-1_8000013` is V13) | Single-voice dump to the note channel's track | Only once the FM1 says that track runs DX7; no Program Change or effects; press **SAVE** on the FM1 to keep it |
+| FM Lab        | `FM-1_97N`, N its minor version                 | Single-voice dump                             | Press **SAVE** on the FM1 to keep it; a bank replaces the user bank it is on; no Program Change or effects     |
 
 ## Sources
 

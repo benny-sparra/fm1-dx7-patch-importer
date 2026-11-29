@@ -51,6 +51,14 @@ export const feluccaOrSloopIdentityReply = Uint8Array.from([
   0x18, ...Array<number>(21).fill(0), 0x20, 0x06, 0xf7,
 ])
 
+// Not captured: built for FM-1_974, the name FM Lab 1.4 reports (docs/fm-lab-research.md), with
+// V15's checksum as above.
+// prettier-ignore
+export const fmLabIdentityReply = Uint8Array.from([
+  0xf0, 0x00, 0x32, 0x45, 0x58, 0x01, 0x00, 0x00, 0x23, 0x4d, 0x5a, 0x44, 0x79, 0x15, 0x67, 0x0d,
+  0x1a, ...Array<number>(21).fill(0), 0x20, 0x06, 0xf7,
+])
+
 // Captured from an FM1 running M-VAVE's Official Open V12 on 2026-10-16. The reply carries its own
 // checksum rather than V15's.
 // prettier-ignore

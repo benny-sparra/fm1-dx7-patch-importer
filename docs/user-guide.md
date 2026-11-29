@@ -202,6 +202,14 @@ sends each edit as the whole patch, so a knob or slider is heard on the FM1 when
 to FM1** sends none and says why, and the app sends it no Program Change and no effect controls.
 This support was built from DX747's source and has not been run on an FM1 yet.
 
+FM Lab, jsmith13's DX7 synth for learning FM, is named **FM LAB** with the name it reports, such
+as FM-1_974 for 1.4. A patch you click, open, or edit reaches it as an unsaved edit, which **SAVE**
+on the FM1 keeps; the voice editor sends each edit as the whole patch, so a knob or slider is heard
+when you let go of it. **Send to FM1** replaces the user bank FM Lab is on, U1 to U8, and saves it
+at once, so turn **PRESETS** to a patch in that bank before sending. The app sends it no Program
+Change and no effect controls, since FM Lab uses those controllers for its own volume, pan, and
+filter. This support was built from FM Lab's source and has not been run on an FM1 yet.
+
 Donner sells the FM1 as the **POCKET FM**. On Donner's own firmware the app names it **Donner
 POCKET FM** with Donner's release, such as 015, and treats it as M-VAVE's V15, which it is built
 from. Donner's updater can also install M-VAVE's V16, which the app names as M-VAVE's. A later

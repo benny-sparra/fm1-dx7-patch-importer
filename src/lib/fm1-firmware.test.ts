@@ -121,6 +121,22 @@ describe('classifyFm1Firmware', () => {
     expect(classifyFm1Firmware('FM-1_999')).toEqual({ identity: 'FM-1_999', kind: 'felucca' })
   })
 
+  it('counts FM-1_970 to FM-1_979, where FM Lab names its releases, as FM Lab', () => {
+    for (const identity of ['FM-1_970', 'FM-1_974', 'FM-1_979']) {
+      expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'fm-lab' })
+    }
+  })
+
+  it('keeps Felucca’s names either side of FM Lab’s as Felucca', () => {
+    for (const identity of ['FM-1_969', 'FM-1_980', 'FM-1_990']) {
+      expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'felucca' })
+    }
+  })
+
+  it('shows FM Lab’s release as the name it reports, which carries only its minor version', () => {
+    expect(fm1FirmwareRelease({ identity: 'FM-1_974', kind: 'fm-lab' })).toBe('FM-1_974')
+  })
+
   it('counts every name Official Open’s updater accepts as Official Open', () => {
     for (const identity of [
       'FM-1_8000012',

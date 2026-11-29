@@ -23,7 +23,14 @@ type AnalyticsEvent =
       // each release, so it never leaves the browser.
       data: {
         firmware:
-          'dx747' | 'felucca' | 'fm1-va' | 'mvave' | 'official-open' | 'smk37' | 'unidentified'
+          | 'dx747'
+          | 'felucca'
+          | 'fm-lab'
+          | 'fm1-va'
+          | 'mvave'
+          | 'official-open'
+          | 'smk37'
+          | 'unidentified'
       }
       name: 'fm1_identified'
     }

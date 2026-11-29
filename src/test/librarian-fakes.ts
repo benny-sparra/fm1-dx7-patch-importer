@@ -19,9 +19,12 @@ export const sendSlotName = (name: string) =>
  * Presses the bank's **Send to FM1**, then the one in the destination instructions it opens, and
  * returns those instructions, which stay open while the bank is sent.
  */
-export async function sendBankThroughGuide(user: UserEvent) {
+export async function sendBankThroughGuide(
+  user: UserEvent,
+  title = 'Choose the destination bank on your FM1',
+) {
   await user.click(screen.getByRole('button', { name: 'Send to FM1' }))
-  const guide = screen.getByRole('dialog', { name: 'Choose the destination bank on your FM1' })
+  const guide = screen.getByRole('dialog', { name: title })
   await user.click(within(guide).getByRole('button', { name: 'Send to FM1' }))
   return guide
 }

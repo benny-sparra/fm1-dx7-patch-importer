@@ -448,6 +448,7 @@ export function LibrarianPage({
   // bank preset by preset over an FM1 bank chosen in the app, rather than sending a DX7 bank.
   const firmwareProfile = resolveFirmwareProfile(midi.firmware)
   const sendsByPresetWrite = firmwareProfile.capabilities.presetWrite
+  const savesToCurrentBank = midi.firmware.kind === 'fm-lab'
   const workspaceBankLabel = useWorkspaceBankLabel(library)
   // Favourites shows in the bank rail, so its name reads wherever a bank's name would.
   const bankDisplayName = (bank: string) =>
@@ -671,13 +672,16 @@ export function LibrarianPage({
     }
     try {
       const initCount = initVoiceCount(destinationBank)
-      let sentStatus =
-        initCount === 0
-          ? t('banks.sentStatus', { bank: bankDisplayName(destinationBank) })
-          : t('banks.sentStatusWithInit', {
-              bank: bankDisplayName(destinationBank),
-              count: initCount,
-            })
+      const bank = bankDisplayName(destinationBank)
+      // FM Lab saves a bank in the user bank it is on, chosen before sending, so its message says
+      // where the bank went rather than asking for a destination.
+      let sentStatus = savesToCurrentBank
+        ? initCount === 0
+          ? t('banks.sentStatusFmLab', { bank })
+          : t('banks.sentStatusWithInitFmLab', { bank, count: initCount })
+        : initCount === 0
+          ? t('banks.sentStatus', { bank })
+          : t('banks.sentStatusWithInit', { bank, count: initCount })
       if (destinationBank === favouritesBank) {
         const transfer = await prepareFavouritesTransfer()
         if (!transfer) return
@@ -722,11 +726,17 @@ export function LibrarianPage({
     initCount,
     leftOutCount,
   }: ReturnType<typeof makeFavouritesTransfer>) =>
-    initCount > 0
-      ? t('favourites.sentWithInit', { count: initCount })
-      : leftOutCount > 0
-        ? t('favourites.sentLeftOut', { count: leftOutCount })
-        : t('favourites.sent')
+    savesToCurrentBank
+      ? initCount > 0
+        ? t('favourites.sentWithInitFmLab', { count: initCount })
+        : leftOutCount > 0
+          ? t('favourites.sentLeftOutFmLab', { count: leftOutCount })
+          : t('favourites.sentFmLab')
+      : initCount > 0
+        ? t('favourites.sentWithInit', { count: initCount })
+        : leftOutCount > 0
+          ? t('favourites.sentLeftOut', { count: leftOutCount })
+          : t('favourites.sent')
 
   const closeSendGuide = () => {
     setSendGuide(null)

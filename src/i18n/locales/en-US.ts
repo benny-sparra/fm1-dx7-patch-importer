@@ -57,14 +57,23 @@ export default {
     leftOutNote_other:
       'A bank holds 32 patches, so only the first 32 favorites are sent. The last {{count, number}} stay here.',
     sent: 'Favorites was sent. Choose its destination on the FM1.',
+    sentFmLab: 'Favorites was sent. FM Lab saved it in the user bank it is on.',
     sentWithInit:
       'Favorites was sent, with INIT VOICE in the last slot. Choose its destination on the FM1.',
+    sentWithInitFmLab:
+      'Favorites was sent, with INIT VOICE in the last slot. FM Lab saved it in the user bank it is on.',
     sentWithInit_other:
       'Favorites was sent, with INIT VOICE in the last {{count, number}} slots. Choose its destination on the FM1.',
+    sentWithInitFmLab_other:
+      'Favorites was sent, with INIT VOICE in the last {{count, number}} slots. FM Lab saved it in the user bank it is on.',
     sentLeftOut:
       'The first 32 favorites were sent; the last one was left out. Choose their destination on the FM1.',
+    sentLeftOutFmLab:
+      'The first 32 favorites were sent; the last one was left out. FM Lab saved them in the user bank it is on.',
     sentLeftOut_other:
       'The first 32 favorites were sent; the last {{count, number}} were left out. Choose their destination on the FM1.',
+    sentLeftOutFmLab_other:
+      'The first 32 favorites were sent; the last {{count, number}} were left out. FM Lab saved them in the user bank it is on.',
     sendUnavailable: 'Favorites could not be prepared for sending. Reload the page and try again.',
     savedWithFavourites: 'Saved “{{patch}}” to the library, and to its copy in Favorites.',
     savedWithBanks: 'Saved “{{patch}}” to Favorites, and to the bank slots that held it.',
@@ -102,8 +111,12 @@ export default {
     virtualAnalogPatch: 'Virtual Analog preset',
     sentStatusWithInit:
       'Browser bank {{bank}} was sent, with INIT VOICE in place of its Virtual Analog or 8-Bit preset. Choose its destination on the FM1.',
+    sentStatusWithInitFmLab:
+      'Browser bank {{bank}} was sent, with INIT VOICE in place of its Virtual Analog or 8-Bit preset. FM Lab saved it in the user bank it is on.',
     sentStatusWithInit_other:
       'Browser bank {{bank}} was sent, with INIT VOICE in place of its {{count, number}} Virtual Analog or 8-Bit presets. Choose its destination on the FM1.',
+    sentStatusWithInitFmLab_other:
+      'Browser bank {{bank}} was sent, with INIT VOICE in place of its {{count, number}} Virtual Analog or 8-Bit presets. FM Lab saved it in the user bank it is on.',
     virtualAnalogInitNote:
       'A DX7 bank has no place for a Virtual Analog or 8-Bit preset, so this bank’s one is sent as INIT VOICE.',
     virtualAnalogInitNote_other:

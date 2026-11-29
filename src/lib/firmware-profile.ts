@@ -173,6 +173,12 @@ const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   // commands approved on 2026-11-28 (`src/lib/dx747-state.ts`).
   dx747: { capabilities: { partStateRead: 0, singleVoiceDumps: 0 } },
   felucca: { capabilities: channelMessages },
+  // FM Lab takes a 32-voice bank into the user bank it is on, U1 to U8, saving it at once, and a
+  // single-voice dump as an unsaved edit, both over USB only. It ignores DX7 parameter changes, so
+  // each edit goes as the whole voice; a Program Change selects its factory voices first, which
+  // are not the editor's slots; and CC 1, 7, 10, 11, 71, 74, 91, and 93 play its own controls,
+  // so no effect controller is sent (docs/fm-lab-research.md; from source, not yet run on an FM1).
+  'fm-lab': { capabilities: { bankDumps: 0, singleVoiceDumps: 0 } },
   'fm1-va': {
     capabilities: {
       ...channelMessages,

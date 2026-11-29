@@ -53,6 +53,13 @@ const officialOpenIdentity =
 const dx747Identity = 'FM-1_8747747'
 
 /**
+ * FM Lab, jsmith13's DX7 synth built on Dinghy, names release X.Y `FM-1_97Y`, its minor version
+ * alone (docs/fm-lab-research.md), so `FM-1_974` is 1.4. That sits in Felucca's 900s, where
+ * Felucca would reach it only at release 7, and no other firmware read for the research uses it.
+ */
+const fmLabIdentity = /^FM-1_97\d$/
+
+/**
  * M-VAVE's SMK-37 keyboard runs the FM1's chip and engines under its own model names, the SMK-37
  * Pro, the SMK-37 Elite, and the MKE-P37, with its own release numbers: `SMK-37 Pro_015` is its
  * V15, not the FM1's (docs/hardware-runs/smk37-2026-11-03.md). Ports of FM-1 firmware keep the
@@ -86,7 +93,10 @@ export function fm1Device(firmware: Fm1Firmware): 'fm1' | 'smk37' {
 export type Fm1Firmware =
   | { kind: 'checking' }
   | { identity?: string; kind: 'unidentified' }
-  | { identity: string; kind: 'dx747' | 'felucca' | 'fm1-va' | 'mvave' | 'official-open' | 'smk37' }
+  | {
+      identity: string
+      kind: 'dx747' | 'felucca' | 'fm-lab' | 'fm1-va' | 'mvave' | 'official-open' | 'smk37'
+    }
 
 /** A firmware the editor names, with the release it reported. */
 type NamedFm1Firmware = Extract<Fm1Firmware, { identity: string }>
@@ -156,7 +166,7 @@ const donnerIdentity = 'POCKET FM_015'
 /**
  * The firmware an identity names. Only an FM1 name numbered as M-VAVE's own releases counts as
  * M-VAVE's firmware, only one numbered as FM-1+VA's counts as FM-1+VA, releases after the tested
- * one included but not the 700s community firmwares use, and only one in the 900s counts as Felucca, SLOOP included. DX747's one name counts as DX747, Official Open's
+ * one included but not the 700s community firmwares use, and only one in the 900s counts as Felucca, SLOOP included, but for FM Lab's 970s. DX747's one name counts as DX747, Official Open's
  * forms of name, its SMK-37 port's included, count as Official Open, the SMK-37's stock releases as the SMK-37, and Donner's POCKET FM_015 as
  * M-VAVE's. Any other
  * name is unidentified, so the editor assumes no firmware's behaviour.
@@ -166,6 +176,7 @@ export function classifyFm1Firmware(identity: string): Fm1Firmware {
   if (officialOpenIdentity.test(identity)) return { identity, kind: 'official-open' }
   if (smk37Identity.test(identity)) return { identity, kind: 'smk37' }
   if (identity === donnerIdentity) return { identity, kind: 'mvave' }
+  if (fmLabIdentity.test(identity)) return { identity, kind: 'fm-lab' }
   const match = /^FM-1_(\d{3})$/.exec(identity)
   if (!match) return { identity, kind: 'unidentified' }
   const version = Number(match[1])

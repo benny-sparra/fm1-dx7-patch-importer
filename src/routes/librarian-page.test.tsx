@@ -221,6 +221,24 @@ describe('LibrarianPage transfer analytics', () => {
     ).toHaveLength(1)
   })
 
+  it('says where FM Lab saved a sent bank rather than asking for a destination', async () => {
+    const user = userEvent.setup()
+    const connectedMidi = makeLibrarianMidi({
+      firmware: { identity: 'FM-1_974', kind: 'fm-lab' },
+      hasMidiOutput: true,
+      sendBank: vi.fn(async () => ({ ok: true }) as const),
+      sysexAvailable: true,
+    })
+    renderLibrarianPage({ midi: connectedMidi })
+
+    await sendBankThroughGuide(user, 'Choose the user bank on your FM1 before sending')
+
+    expect(
+      await screen.findAllByText(/was sent\. FM Lab saved it in the user bank it is on\./),
+    ).toHaveLength(1)
+    expect(screen.queryByText(/Choose its destination/)).toBeNull()
+  })
+
   it('runs a barber pole on the Send button while its bank is on the way, until it arrives', async () => {
     const user = userEvent.setup()
     let finishSending = (): void => undefined
