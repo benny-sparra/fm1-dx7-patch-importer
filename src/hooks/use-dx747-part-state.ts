@@ -58,6 +58,9 @@ export function useDx747PartState(midi: PartStateMidi) {
     // What these ports have learned, which `useMidi` replaces when a port changes or MIDI goes off.
     const ports = portReadSignal()
 
+    // `queueEffectOrder` is named for its first user, V16's effect order, but it is the one way lazy
+    // code takes a turn on `useMidi`'s shared transfer queue, cancelled by its signal. Taking that
+    // turn keeps this read from landing between a send's check and its dump.
     queueEffectOrder(async () => {
       if (read.signal.aborted) return
       let part: Dx747PartOnChannel | null
