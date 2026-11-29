@@ -1282,8 +1282,10 @@ nothing either.
 14-bit token the reply echoes, the payload packed seven bits at a time least significant bit first,
 and a checksum making bytes 1 to the checksum sum to 0 mod 128. The reply repeats the first eight
 bytes with bit 6 of the command set, then packs a status byte (0 for success, 64 + error otherwise)
-and its data the same way. An identical repeated request gets the stored reply rather than running
-again. A transfer left idle for 10 s is cancelled.
+and its data the same way. The FM1 keeps one reply per port, for the last request only: an exact
+repeat of that request gets the stored reply rather than running again, and any earlier request
+sent again runs again (the emulator run of 2026-11-28 below). A transfer left idle for 10 s is
+cancelled.
 
 | Cmd   | Payload                     | Does                                                                                                                                                                                  | Class                               |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
@@ -2187,10 +2189,14 @@ not read. This answers question 3 and question 4 below.
 Open questions:
 
 1. Does a dump on a remapped input channel reach the track or tracks the source says it does, and
-   does command 0 say which? A hardware run with a track's input channel changed on the FM1.
+   does command 0 say which? Answered in the emulator on 2026-11-28 (below): yes, to every track
+   not Off whose IN CH is the dump's channel, which may be another track, several, or none, and
+   command 0's reply does not change. **Likely** until a hardware run with a track's input channel
+   changed on the FM1.
 2. What does Program Change do on V14: select one of the 128 library voices for a track, or still
    one of the built-in sounds? Answered from the engine source on 2026-11-03 (below): a library
-   voice, on a DX7 track only. **Likely** until a hardware run, since the source is the browser
+   voice, on a DX7 track; the emulator run of 2026-11-28 agrees, and adds that a 303 track takes
+   it as its Wave. **Likely** until a hardware run, since the source is the browser
    engine's (open question 1 of the second reading).
 3. ~~Does a kind 4 read return the four banks' voices?~~ Yes, read 2026-10-20; whether the order is
    the screen's is not checked.
@@ -2208,7 +2214,9 @@ parameter locks and then, only when the track runs DX7: silences the track, sets
 `m[1] % 128`, clears its `modified` flag, loads the voice with `groove_fm_program`, and resets the
 track's FM controls (`web/engine/sound.c:739–752`). `groove_fm_program` (`app/fm_library.c:118`)
 takes the voice from the library bank `program / 32` when the user has saved one, and otherwise
-from the V15 factory voices (`groove_fm_factory`). On any other engine the program is ignored. While
+from the V15 factory voices (`groove_fm_factory`). This reading said that any other engine ignores
+the program; the emulator run of 2026-11-28 below found that a 303 track takes it as its Wave
+(_n_ & 1) and is marked EDITED, as the reading of 2026-10-16 said. While
 step recording on a Normal track, the step recorder takes a DX7 Program Change as a reset, as it
 does CC 120 and 123 (`web/engine/edit.c:205–206`). This is the browser engine's source; the device runs the same
 application through `libfm1_engine.a`, so it is **Likely** until a hardware run.
@@ -2260,90 +2268,98 @@ has run it for this project.
 
 #### Official Open checked in an emulator (2026-11-28)
 
-Official Open V14 ran unchanged in [fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT,
-commit `3e94cf0`, built with Rust 1.100.1), which emulates the FM1 and runs its firmware packages.
-Every message below went to the emulator over its emulated USB cable, and nothing touched an FM1
-or a MIDI port. Emulator results are **Likely**, never Confirmed: a hardware run still comes
-before production behaviour depends on one, and nothing here approves sending a message to an FM1.
-No command 3–5, 7, 8, or 12–14, no flash write, and no loader or OTA message was sent.
+Official Open V14 ran unchanged in [fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT),
+which emulates the FM1 and runs its firmware packages: `master` at
+`3e94cf0170479ca49b8d6a2228c84d41cfb4cf0f` (2026-11-28), built with
+`cargo build --release -p fm1-emu -p fm1-live` (rustc 1.100.1). Every message below went to the
+emulator over its emulated USB cable, and nothing touched an FM1 or a MIDI port. Every result here
+is **Likely, from the emulator**, never Confirmed: a hardware run still comes before production
+behaviour depends on one, and nothing here approves sending a message to an FM1. No command 3–5,
+7, 8, or 12–14, no flash write, and no loader or OTA message was sent. The controller runs at 64
+and 127 were added on 2026-11-29.
 
 **The package.** The fm1_open repository publishes no `.fwsc`; its V14 release carries the
-Workbench, `FM1-Open-V14-Workbench.html` (SHA-256 `4b3197fd…62d59e6c8`, matching the release's
-`SHA256SUMS-V14`), which embeds the firmware as base64 in `FM1_PACKAGE.data`. Decoded, it is
-product `FM-1_8000014`, release V14, 492,084 bytes, SHA-256
-`7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6`, the hash the Workbench
-records for it (build id `de48badc…`; the Workbench marks it `hardware_validated: false`). V14 is
-the latest release; the later commit `4c7496da` (above) has no package. It boots to the overview
-with an UNTITLED project whose tracks run DX7, 303, PSG, PLUCK, SAMPLER, DX7, 303, and 808, and
-the USB device names itself `FM1 Community`. Each run starts from fresh flash, so every project
-slot is empty.
+Workbench, `FM1-Open-V14-Workbench.html` (SHA-256
+`4b3197fdb23d9922a122b72fd11cdf9100215cc9c812de381b0888662d59e6c8`, matching the release's
+`SHA256SUMS-V14`), which embeds the firmware as base64 in `FM1_PACKAGE.data`. Decoded, it is product
+`FM-1_8000014`, release V14, 492,084 bytes, SHA-256
+`7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6`, the hash the Workbench records
+for it (build id `de48badc331457a9fc978e595e4ac3c79869c280aefcf8d024fb80a1e0a0a283`; the Workbench
+marks it `hardware_validated: false`). V14 is the latest release; the later commit `4c7496da`
+(above) has no package. It boots to the overview with an UNTITLED project whose tracks run DX7, 303,
+PSG, PLUCK, SAMPLER, DX7, 303, and 808, and the USB device names itself `FM1 Community`. Each run
+starts from fresh flash, so every project slot is empty.
 
-**Method.** `fm1-live --fwsc FM-1_8000014.fwsc --usb --midi none --shot MS`, with
-`FM1_USB_SEND` for the messages, `FM1_BENCH_KEYS` for the panel, `FM1_DUMPRAM` for a RAM image,
-and `FM1_FLASH_TRACE=1` to count flash commands. Every message was built with the repository's
-own encoders (`makeOfficialOpenInfoRequest`, the builders in `official-open-read.ts`,
-`makeDx7SingleVoicePayload` with `makeYamahaSysexMessage`, `makeFm1ParameterPayload`,
-`makeFm1ProgramChangeMessage`, `makeFm1EffectControlMessage`) and the replies were read with
-`parseOfficialOpenReply`, `parseOfficialOpenInfoReply`, and `parseFm1IdentityReply`. The emulator
-is deterministic: two runs with nothing sent left byte-identical RAM, so each test was diffed
-against that baseline, and against a dropped dump on channel 8 to set aside USB buffers and
-counters. Each test dump carried a distinct name (`OOEMU CH01`…), searched for in RAM. In RAM the
-working project's track presets start at `0x01C1DC20`, 223 bytes apiece, in the `.fm1t` layout
-above.
+**Method.** `fm1-live --fwsc FM-1_8000014.fwsc --usb --midi none --shot MS`, with `FM1_USB_SEND` for
+the messages, `FM1_BENCH_KEYS` for the panel, `FM1_DUMPRAM` for a RAM image, and `FM1_FLASH_TRACE=1`
+to count flash commands. Every message was built with the repository's own encoders
+(`makeOfficialOpenInfoRequest`, the builders in `official-open-read.ts`, `makeDx7SingleVoicePayload`
+with `makeYamahaSysexMessage`, `makeFm1ParameterPayload`, `makeFm1ProgramChangeMessage`,
+`makeFm1EffectControlMessage`), except the controller runs at 64 and 127, which are raw Control
+Change bytes because `makeFm1EffectControlMessage` refuses a value above its effect parameter's
+limit; the replies were read with `parseOfficialOpenReply`, `parseOfficialOpenInfoReply`, and
+`parseFm1IdentityReply`. The emulator is deterministic: two runs with nothing sent left
+byte-identical RAM, so each test was diffed against that baseline, and against a dropped dump on
+channel 8 to set aside USB buffers and counters. A controller's change reaches the project more than
+500 ms after it arrives, so each controller run read RAM 1.5 s after the message. Each test dump
+carried a distinct name (`OOEMU CH01`…), searched for in RAM. In RAM the working project's track
+presets start at `0x01C1DC20`, 223 bytes apiece, in the `.fm1t` layout above.
 
-| Test                                                         | What happened                                                                                                                                                                                                                                                                                                                                         | Confidence            |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Identity query                                               | `FM-1_8000014`; `classifyFm1Firmware` gives `official-open`                                                                                                                                                                                                                                                                                           | Likely, from emulator |
-| 1. Command 0                                                 | A 28-byte frame, status 0, 14 bytes: format 4, 16 slots, slot 0, size 4064, internal clock, engines `dx7 303 psg pluck sampler dx7 303 808`, which the screen shows. No flash command, and no change to the project or engine state; only USB buffers, the reply cache, and a counter move                                                            | Likely, from emulator |
-| 2. Dump on channel 1                                         | Track 1 (DX7) takes the 155 bytes exactly, with byte 155 set to 63, and its `modified` byte set: the screen shows the voice's name, EDITED, and the project's unsaved `*`. No reply, no flash command                                                                                                                                                 | Likely, from emulator |
-| 2. Dump on channel 6                                         | Track 6, the default project's other DX7 track, takes it the same way                                                                                                                                                                                                                                                                                 | Likely, from emulator |
-| 2. Dumps on channels 2–5, 7, and 10                          | Dropped silently: the tracks run 303, PSG, PLUCK, SAMPLER, 303, and 808. No reply, nothing changed                                                                                                                                                                                                                                                    | Likely, from emulator |
-| 2. Dumps on channels 8, 9, 11, and 16                        | Dropped silently: no track listens there                                                                                                                                                                                                                                                                                                              | Likely, from emulator |
-| 3. Track 1's IN CH set to 2 (SEQ, page 8/8 TRACK ROLE)       | A dump on channel 2 goes into track 1 (DX7), although command 0 still puts the 303 on channel 2's default track; a dump on channel 1 reaches no track                                                                                                                                                                                                 | Likely, from emulator |
-| 3. Track 6's IN CH set to 1                                  | A dump on channel 1 goes into both track 1 and track 6, each marked EDITED; a dump on channel 6 reaches no track                                                                                                                                                                                                                                      | Likely, from emulator |
-| 3. Track 1's ROLE set to OFF                                 | A dump on channel 1 reaches no track, while command 0 still reports track 1 as DX7                                                                                                                                                                                                                                                                    | Likely, from emulator |
-| 3. Command 0 after a remap                                   | Byte for byte the reply it gave before: it reports neither input channels nor roles. The panel change is stored in the firmware's settings sector (flash commands 73 → 190 by the end of the run), the dumps add none                                                                                                                                 | Likely, from emulator |
-| 4. DX7 parameter changes (`F0 43 10 01 06 04`, `… 01 11 5A`) | Dropped: no change to the project or the engine                                                                                                                                                                                                                                                                                                       | Likely, from emulator |
-| 4. Program Change on channel 1 (DX7)                         | Replaces track 1's voice with library voice _n_: program 5 is `Organ 2`, program 40 `GUITAR 3` (bank 1, voice 8), so the 128-voice library, not _n_ % 16. Stores `program` and leaves `modified` at 0 (no EDITED), but the project shows its unsaved `*`                                                                                              | Likely, from emulator |
-| 4. Program Change on channel 2 (303)                         | Sets the 303's `program` and Wave (`data[5]`) to _n_ & 1 (5 gives Sqr) and marks the track EDITED                                                                                                                                                                                                                                                     | Likely, from emulator |
-| 4. CC 70–93, value 0, channel 2 (303)                        | Cutoff, Reso, and Decay (`data[0]`, `[1]`, `[3]`) go to 0 and the track is marked EDITED: CC 74, 71, and 75 edit the stored sound                                                                                                                                                                                                                     | Likely, from emulator |
-| 4. CC 70–93, value 0, channel 1 (DX7)                        | No change to the project. Value 0 cannot show a controller whose value was already 0, such as CC 91, the reverb send                                                                                                                                                                                                                                  | Likely, from emulator |
-| 4. CC 0–23 (V15's place), value 0                            | Channel 2 (303): `volume` 100 → 0, EnvMod and Slide to 0, track EDITED. Channel 1 (DX7): `volume` 100 → 0 in the project, without EDITED                                                                                                                                                                                                              | Likely, from emulator |
-| 5. Command 22                                                | 22-byte frame, status 0, 9 bytes `1 128 4 1`, limit `0x0006D000` (446,464), mask 3                                                                                                                                                                                                                                                                    | Likely, from emulator |
-| 5. Command 9, slots 0 and 15                                 | 25-byte frame, status 1, 12 bytes `EMPTY` padded with spaces                                                                                                                                                                                                                                                                                          | Likely, from emulator |
-| 5. Commands 1, 2, 6, kind 1, track 1                         | Command 1 answers size 156 (14-byte frame); chunks of 64, 64, and 28 bytes (85-, 85-, and 44-byte frames) give the 156 bytes at `data[0..155]` of track 1 exactly; command 6 answers status 0 with no data (12-byte frame)                                                                                                                            | Likely, from emulator |
-| 5. Kind 2, track 1                                           | Size 223; four chunks give the 223-byte preset exactly as in RAM, its `data` starting with kind 1's bytes                                                                                                                                                                                                                                             | Likely, from emulator |
-| 5. Kind 4, bank 1                                            | Size 4096; 64 chunks give 32 voices of 128 bytes, all 7-bit, named `GUITAR 1`, `DS GUITAR1`, `BASS 1`… The reads change nothing in the project and write no flash                                                                                                                                                                                     | Likely, from emulator |
-| 5. A repeated token                                          | The firmware keeps one reply per port, for the last request only. An exact repeat of the last request gets that reply, even after the 10-second idle timeout has cancelled the transfer. An earlier request sent again runs again: a chunk request repeated after a cancel, or a new token after the timeout, answers status 71 (64 + 7, no transfer) | Likely, from emulator |
+| Test                                                          | What happened                                                                                                                                                                                                                                                                                                                                                                     | Confidence                |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Identity query                                                | `FM-1_8000014`; `classifyFm1Firmware` gives `official-open`                                                                                                                                                                                                                                                                                                                       | Likely, from the emulator |
+| Command 0                                                     | A 28-byte frame, status 0, 14 bytes: format 4, 16 slots, slot 0, size 4064, internal clock, engines `dx7 303 psg pluck sampler dx7 303 808`, which the screen shows. No flash command, and no change to the project or engine state; only USB buffers, the reply cache, and a counter move                                                                                        | Likely, from the emulator |
+| Dump on channel 1                                             | Track 1 (DX7) takes the 155 bytes exactly, with byte 155 set to 63, and its `modified` byte set: the screen shows the voice's name, EDITED, and the project's unsaved `*`. No reply, no flash command                                                                                                                                                                             | Likely, from the emulator |
+| Dump on channel 6                                             | Track 6, the default project's other DX7 track, takes it the same way                                                                                                                                                                                                                                                                                                             | Likely, from the emulator |
+| Dumps on channels 2–5, 7, and 10                              | Dropped silently: the tracks run 303, PSG, PLUCK, SAMPLER, 303, and 808. No reply, nothing changed                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Dumps on channels 8, 9, 11, and 16                            | Dropped silently: no track listens there                                                                                                                                                                                                                                                                                                                                          | Likely, from the emulator |
+| Track 1's IN CH set to 2 (SEQ, page 8/8 TRACK ROLE)           | A dump on channel 2 goes into track 1 (DX7), although command 0 still puts the 303 on channel 2's default track; a dump on channel 1 reaches no track                                                                                                                                                                                                                             | Likely, from the emulator |
+| Track 6's IN CH set to 1                                      | A dump on channel 1 goes into both track 1 and track 6, each marked EDITED; a dump on channel 6 reaches no track                                                                                                                                                                                                                                                                  | Likely, from the emulator |
+| Track 1's ROLE set to OFF                                     | A dump on channel 1 reaches no track, while command 0 still reports track 1 as DX7                                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Command 0 after a remap                                       | Byte for byte the reply it gave before: it reports neither input channels nor roles. The flash writes in these runs (73 flash commands at boot, 190 by the end) come from the panel's IN CH or ROLE change, which the firmware stores in its settings sector; the dumps and command 0 add none                                                                                    | Likely, from the emulator |
+| DX7 parameter changes (`F0 43 10 01 06 04`, `… 01 11 5A`)     | Dropped: no change to the project or the engine                                                                                                                                                                                                                                                                                                                                   | Likely, from the emulator |
+| Program Change on channel 1 (DX7)                             | Replaces track 1's voice with library voice _n_: program 5 is `Organ 2`, program 40 `GUITAR 3` (bank 1, voice 8), so the 128-voice library, not _n_ % 16. Stores `program` and leaves `modified` at 0 (no EDITED), but the project shows its unsaved `*`                                                                                                                          | Likely, from the emulator |
+| Program Change on channel 2 (303)                             | Sets the 303's `program` and Wave (`data[5]`) to _n_ & 1 (5 gives Sqr) and marks the track EDITED                                                                                                                                                                                                                                                                                 | Likely, from the emulator |
+| CC 70–93 at 0, 64, and 127, one at a time, channel 1 (DX7)    | Only CC 91 does anything: the reverb send, the low nibble of `data[209]`, set to the value ÷ 8 (64 gives 8, 127 gives 15), without EDITED. The other 23 change nothing in the project or the track's live state                                                                                                                                                                   | Likely, from the emulator |
+| The same, channel 2 (303)                                     | CC 74, 71, and 75 set Cutoff, Reso, and Decay (`data[0]`, `[1]`, `[3]`) to the value and mark the track EDITED (64 is their default, so it changes nothing); CC 91 sets the reverb send as on DX7; the other 20 change nothing                                                                                                                                                    | Likely, from the emulator |
+| The same, channel 3 (PSG)                                     | CC 72 sets RELEASE (`data[3]`) to the value and CC 74 sets NOISE (`data[1]`) to the value ÷ 4 (127 gives 31; 64 gives the default 16), each marking the track EDITED; CC 91 sets the reverb send; the other 21 change nothing                                                                                                                                                     | Likely, from the emulator |
+| Pan and modulation (CC 10, 1, 7, 11 at 127, channels 1 and 2) | None of CC 70–93 is pan or modulation. CC 10 is pan, held only in the track's live state, not the project, without EDITED. CC 1 is the 303's EnvMod, stored and EDITED; on the DX7 track it changed nothing in the project or the track's live state (its vibrato was not located). CC 7 stores the track's level in the project; CC 11 at 127 is its default and changed nothing | Likely, from the emulator |
+| CC 0–23 (V15's place), value 0, all 24                        | Channel 2 (303): `volume` 100 → 0, EnvMod and Slide to 0, track EDITED. Channel 1 (DX7): `volume` 100 → 0 in the project, without EDITED                                                                                                                                                                                                                                          | Likely, from the emulator |
+| Command 22                                                    | 22-byte frame, status 0, 9 bytes `1 128 4 1`, limit `0x0006D000` (446,464), mask 3                                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Command 9, slots 0 and 15                                     | 25-byte frame, status 1, 12 bytes `EMPTY` padded with spaces                                                                                                                                                                                                                                                                                                                      | Likely, from the emulator |
+| Commands 1, 2, 6, kind 1, track 1                             | Command 1 answers size 156 (14-byte frame); chunks of 64, 64, and 28 bytes (85-, 85-, and 44-byte frames) give the 156 bytes at `data[0..155]` of track 1 exactly; command 6 answers status 0 with no data (12-byte frame)                                                                                                                                                        | Likely, from the emulator |
+| Kind 2, track 1                                               | Size 223; four chunks give the 223-byte preset exactly as in RAM, its `data` starting with kind 1's bytes                                                                                                                                                                                                                                                                         | Likely, from the emulator |
+| Kind 4, bank 1                                                | Size 4096; 64 chunks give 32 voices of 128 bytes, all 7-bit, named `GUITAR 1`, `DS GUITAR1`, `BASS 1`… The reads change nothing in the project and write no flash                                                                                                                                                                                                                 | Likely, from the emulator |
+| A repeated token                                              | The firmware keeps one reply per port, for the last request only. An exact repeat of the last request gets that reply, even after the 10-second idle timeout has cancelled the transfer. An earlier request sent again runs again: a chunk request repeated after a cancel, or a new token after the timeout, answers status 71 (64 + 7, no transfer)                             | Likely, from the emulator |
 
-**What contradicts the profile, AGENTS.md, or these notes.** The editor sends nothing new because
-of any of this; each is a fix to make, not made here.
+**What contradicted the profile, AGENTS.md, or these notes.** The editor sends nothing new because
+of any of this. The notes and AGENTS.md are corrected in this change; the code change for the remap
+is left to decide.
 
 1. **A remapped input channel moves the dump, and command 0 cannot show it.** This answers V14
-   question 1 above, in the emulator. `officialOpenTrackForChannel` and AGENTS.md's Official Open
-   bullet ("only after command 0 has shown that channel's track running DX7") hold only for the
-   default map and roles. After a remap a dump can land in a track other than the one the editor
-   names, land in several (overwriting a second track's unsaved voice the editor never mentions),
-   or land nowhere while the editor reports it sent; and the editor can refuse a channel whose
-   remapped DX7 track would take it. No approved command reads roles or input channels. Fix:
-   AGENTS.md should say for the FM1 what it says for SMK37 OPEN, that a dump goes to the track a
-   channel reaches only while the defaults hold, and the track notice and send result should name
-   the channel and say that a track whose IN CH or ROLE was changed on the FM1 may not be the one
-   that takes it.
-2. **Program Change on a 303 track is not ignored.** "Official Open after V14" (2026-11-03) says
-   that on any other engine than DX7 the program is ignored; the emulator's V14 switches the 303's
-   Wave and marks it EDITED, as the 2026-10-16 reading said. Fix that sentence. The profile
-   already leaves out `programChanges`, so the editor sends none.
-3. **The controllers edit the project, not just the mix.** AGENTS.md calls the FX channel's
+   question 1 above, in the emulator. `officialOpenTrackForChannel` and AGENTS.md's dump rule
+   ("only after command 0 has shown that channel's track running DX7") hold only for the default
+   map and roles. After a remap a dump can land in a track other than the one the editor names,
+   land in several (overwriting a second track's unsaved voice the editor never mentions), or land
+   nowhere while the editor reports it sent; and the editor can refuse a channel whose remapped DX7
+   track would take it. No approved command reads roles or input channels. AGENTS.md's Official
+   Open bullet now carries the caveat, as its SMK37 OPEN bullet does. Still open: the track notice
+   and send result could name the channel and say that a track whose IN CH or ROLE was changed on
+   the FM1 may not be the one that takes the patch.
+2. **Program Change on a 303 track is not ignored.** Corrected in place in "Official Open after
+   V14" (2026-11-03) and its V14 question 2 above: a 303 track takes it as its Wave and is marked
+   EDITED. AGENTS.md now says a DX7 track takes it as library voice _n_ of 128. The profile already
+   leaves out `programChanges`, so the editor sends none.
+3. **The controllers edit the project, not just the mix.** AGENTS.md called the FX channel's
    effect controllers "the volume, pan, and modulation of the track on that channel". At V15's
-   place, CC 0–23, they also set a 303's EnvMod and Slide, and CC 7 stores the track's level in
-   the project; at V16's place, CC 70–93, they set a 303's Cutoff, Reso, and Decay; on a 303
-   either set marks the track EDITED. Fix the wording to say they change the track's stored level
-   and sound. The profile's exclusion of `effectControllers` stands.
-4. **The reply cache holds one request.** "An identical repeated request gets the stored reply"
-   above, and AGENTS.md's "answers a request it has already seen with the reply it kept", hold
-   only for the last request on that port; an older one runs again. The editor's rule of a new
-   token for every read is still right, and a retry with the same token is safe. Fix the wording.
+   place, CC 0–23, CC 7 stores the track's level, CC 10 pans it, and CC 1 and 5 set a 303's EnvMod
+   and Slide; at V16's place, CC 70–93, CC 91 stores the reverb send and CC 71, 72, 74, and 75 set
+   a 303's or PSG's stored sound. An edit to a 303's or PSG's sound marks the track EDITED.
+   AGENTS.md is corrected; the profile's exclusion of `effectControllers` stands.
+4. **The reply cache holds one request.** Corrected in place in "Official Open: released source"
+   above, and in AGENTS.md: only the last request on a port gets its stored reply, and an older one
+   runs again. The editor's rule of a new token for every read is still right, and a retry with the
+   same token gets the stored reply (**Likely, from the emulator**).
 
 Nothing else contradicts the profile: command 0, the dump's track and channel rule with default
 channels, the dropped parameter changes, and every read's size and framing match it and
