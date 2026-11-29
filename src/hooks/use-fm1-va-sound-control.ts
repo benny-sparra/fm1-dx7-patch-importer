@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 
 import type { MidiController } from '@/hooks/use-midi'
 import { resolveFirmwareProfile } from '@/lib/firmware-profile'
-import { makeFm1VaSoundControlMessage } from '@/lib/fm1-va-sound-control'
+import { fm1VaAlgorithmController, makeFm1VaSoundControlMessage } from '@/lib/fm1-va-sound-control'
 import { makeLogEntry } from '@/lib/midi'
 import { midiActivity } from '@/lib/midi-activity'
 
@@ -20,16 +20,20 @@ type SoundControlMidi = Pick<
 export function useFm1VaSoundControl(midi: SoundControlMidi) {
   const { channel, firmware, logStore } = midi
   const output = midi.outputs.find((device) => device.id === midi.selectedOutputId)?.port
-  const canSend = Boolean(output && resolveFirmwareProfile(firmware).capabilities.soundControls)
+  const { capabilities } = resolveFirmwareProfile(firmware)
+  const canSend = Boolean(output && capabilities.soundControls)
+  const canSendAlgorithm = canSend && capabilities.algorithmControl
 
   /**
-   * Sends `controller` = `value` and returns whether it went. Throws a `RangeError` for a
-   * controller that is not a sound setting or a value outside 0–127.
+   * Sends `controller` = `value` and returns whether it went: CC 58, Algorithm, goes only to a
+   * release that takes it. Throws a `RangeError` for a controller that is not a sound setting or a
+   * value outside 0–127.
    */
   const sendSoundControl = useCallback(
     (controller: number, value: number) => {
       const message = makeFm1VaSoundControlMessage(controller, value, channel)
       if (!canSend || !output) return false
+      if (controller === fm1VaAlgorithmController && !canSendAlgorithm) return false
       output.send(message)
       midiActivity.signal('out')
       logStore.append(
@@ -41,7 +45,7 @@ export function useFm1VaSoundControl(midi: SoundControlMidi) {
       )
       return true
     },
-    [canSend, channel, logStore, output],
+    [canSend, canSendAlgorithm, channel, logStore, output],
   )
 
   return { canSend, sendSoundControl }

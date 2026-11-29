@@ -46,6 +46,8 @@ export type EffectControllerBase = 0 | 70
  *   message is an unknown vendor command.
  * - `presetWrite`: FM-1+VA's preset write, `7D 04`, with the read that confirms it.
  * - `soundControls`: FM-1+VA's sound-setting Control Changes (`makeFm1VaSoundControlMessage`).
+ * - `algorithmControl`: FM-1+VA's CC 58, an FM preset's Algorithm, among those Control Changes
+ *   (docs/fm1-research.md, "FM-1_102 checked in an emulator").
  * - `bitcrush`: Bitcrush and the effect order, mapped on the release that added Bitcrush.
  * - `knobChoices`: what KNOB1–4 play on FM-1+VA's Preset knob bank.
  * - `programChanges`: a slot's Program Change, which selects its stored preset. M-VAVE's Official
@@ -77,6 +79,7 @@ export type EffectControllerBase = 0 | 70
  *   smk37-2026-11-08.md); another release needs its own run.
  */
 type FirmwareCapability =
+  | 'algorithmControl'
   | 'bankDumps'
   | 'bitcrush'
   | 'effectControllers'
@@ -158,6 +161,8 @@ const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   'fm1-va': {
     capabilities: {
       ...channelMessages,
+      // FM-1_102 added CC 58, an FM preset's Algorithm, to the sound-setting controllers.
+      algorithmControl: 102,
       // FM-1_096 added Bitcrush and knob choices.
       bitcrush: 96,
       knobChoices: 96,
@@ -230,6 +235,7 @@ export function resolveFirmwareProfile(firmware: Fm1Firmware): FirmwareProfile {
   } = familyProfiles[firmware.kind]
   return {
     capabilities: {
+      algorithmControl: from(capabilities.algorithmControl),
       bankDumps: from(capabilities.bankDumps),
       bitcrush: from(capabilities.bitcrush),
       effectControllers: from(capabilities.effectControllers),

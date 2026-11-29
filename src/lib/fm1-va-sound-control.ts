@@ -2,11 +2,18 @@
  * The Control Changes FM-1+VA reads on its MIDI Channel to set a Virtual Analog preset's settings,
  * as turning their knobs would: an unsaved edit, heard at once (docs/fm1-research.md, "Controllers
  * on the MIDI Channel", hardware run 2026-10-04 on FM-1_093). FM presets ignore all of them but
- * the shared ones from CC 70. Nothing here reaches CC 85–119, which FM-1+VA reads as its own knobs
- * and buttons and which stay excluded.
+ * the shared ones from CC 70 and CC 58, Algorithm, which only an FM preset takes and only from
+ * FM-1_102 (the firmware profile's `algorithmControl`; checked in an emulator). Nothing here reaches
+ * CC 85–119, which FM-1+VA reads as its own knobs and buttons and which stay excluded.
  *
  * A list setting splits the 128 values into equal bands, one per choice, in the order listed.
  */
+/** CC 58, an FM preset's Algorithm, from FM-1_102: the profile's `algorithmControl`. */
+export const fm1VaAlgorithmController = 58
+
+/** Algorithms 1 to 32, as the FM1 numbers them, in equal bands of four values. */
+const algorithmChoices = Array.from({ length: 32 }, (_, index) => String(index + 1))
+
 export const fm1VaSoundSettings = [
   { controller: 24, setting: 'Waveform', choices: ['Sine', 'Saw', 'Tri', 'Square'] },
   { controller: 25, setting: 'Super' },
@@ -22,6 +29,7 @@ export const fm1VaSoundSettings = [
   { controller: 55, setting: 'Filter Velocity' },
   { controller: 56, setting: 'Filter Key Tracking', choices: ['0', '33', '67', '100'] },
   { controller: 57, setting: 'LFO to Cutoff' },
+  { controller: fm1VaAlgorithmController, setting: 'Algorithm', choices: algorithmChoices },
   { controller: 70, setting: 'Sustain' },
   { controller: 71, setting: 'Resonance' },
   { controller: 72, setting: 'Release' },

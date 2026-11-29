@@ -230,7 +230,7 @@ open everything an earlier release could have saved.
   monitoring, because a release has few enough FM1s on it to single one out.
 - What each firmware can take is its profile in `src/lib/firmware-profile.ts`, and nowhere else:
   `resolveFirmwareProfile` gives its family, its capabilities (`bankDumps`, `singleVoiceDumps`, `presetRead`,
-  `presetWrite`, `soundControls`, `bitcrush`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
+  `presetWrite`, `soundControls`, `algorithmControl`, `bitcrush`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
   `multitimbral`, `effectControllers`, `presetEffects`, `sharedEffects`), where its effect controllers start
   (`effectControllerBase`), and its preset write timing. A family
   lists the first release with each capability, or a range ending `before` the release that took
@@ -442,7 +442,10 @@ open everything an earlier release could have saved.
   built only by `makeFm1VaSoundControlMessage` (`src/lib/fm1-va-sound-control.ts`), which refuses
   every other controller, and sent only through `useFm1VaSoundControl` while
   the profile's `soundControls` allows it (FM-1+VA from `FM-1_086`, the release that added
-  them). The hook lives outside `useMidi`, as the preset reader does, so it costs the entry nothing,
+  them). CC 58, an FM preset's Algorithm in equal bands of four, is one of them only from
+  `FM-1_102`, which added it: the hook sends it only while the profile's `algorithmControl` allows
+  (checked in an emulator, docs/fm1-research.md, "FM-1_102 checked in an emulator"; no editor
+  sends it yet, since neither FM-1+VA editor edits an FM preset). The hook lives outside `useMidi`, as the preset reader does, so it costs the entry nothing,
   and the module imports nothing from `src/lib/midi.ts`, so a lazy page can take it. Each is an
   unsaved edit, like turning the knob. CC 85–119 press the FM1's own controls and are never sent.
   The Virtual Analog editor and the development probe's map send them. The editor sends them only

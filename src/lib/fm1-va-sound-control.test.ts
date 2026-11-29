@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  fm1VaAlgorithmController,
   fm1VaChoiceValue,
   fm1VaSoundSettings,
   isFm1VaSoundController,
@@ -14,15 +15,17 @@ describe('fm1VaSoundSettings', () => {
     expect(new Set(controllers).size).toBe(controllers.length)
   })
 
-  it('holds exactly the sound-setting controllers the hardware run tested', () => {
+  it('holds the controllers the hardware run tested and CC 58, Algorithm, from FM-1_102', () => {
     const controllers = fm1VaSoundSettings.map(({ controller }) => controller).sort((a, b) => a - b)
 
     expect(controllers).toEqual([
-      24, 25, 26, 27, 28, 29, 30, 31, 52, 53, 54, 55, 56, 57, 70, 71, 72, 73, 74, 75, 76, 77, 78,
+      24, 25, 26, 27, 28, 29, 30, 31, 52, 53, 54, 55, 56, 57, 58, 70, 71, 72, 73, 74, 75, 76, 77,
+      78,
     ])
+    expect(fm1VaAlgorithmController).toBe(58)
   })
 
-  it('gives Waveform, Filter Type, and Key Tracking four choices, as the four equal bands', () => {
+  it('gives Waveform, Filter Type, and Key Tracking four choices, and Algorithm 32', () => {
     const lists = fm1VaSoundSettings.flatMap((setting) =>
       'choices' in setting ? [[setting.controller, setting.choices.length]] : [],
     )
@@ -31,6 +34,21 @@ describe('fm1VaSoundSettings', () => {
       [24, 4],
       [31, 4],
       [56, 4],
+      [58, 32],
+    ])
+  })
+
+  it('picks each algorithm at the start of its band of four, as FM-1_102 reads CC 58', () => {
+    const algorithm = fm1VaSoundSettings.find(
+      ({ controller }) => controller === fm1VaAlgorithmController,
+    )
+    const choices = algorithm && 'choices' in algorithm ? algorithm.choices : []
+
+    expect(choices[0]).toBe('1')
+    expect(choices[31]).toBe('32')
+    // fm1-emu on FM-1_102: values 0–3 gave algorithm 1, 4–7 algorithm 2, 124–127 algorithm 32.
+    expect([0, 1, 16, 31].map((index) => fm1VaChoiceValue(index, choices.length))).toEqual([
+      0, 4, 64, 124,
     ])
   })
 })
@@ -39,9 +57,10 @@ describe('makeFm1VaSoundControlMessage', () => {
   it('builds a Control Change on the MIDI Channel', () => {
     expect(makeFm1VaSoundControlMessage(24, 32, 1)).toEqual(Uint8Array.of(0xb0, 24, 32))
     expect(makeFm1VaSoundControlMessage(74, 127, 16)).toEqual(Uint8Array.of(0xbf, 74, 127))
+    expect(makeFm1VaSoundControlMessage(58, 124, 1)).toEqual(Uint8Array.of(0xb0, 58, 124))
   })
 
-  it.each([0, 23, 32, 51, 58, 69, 79, 85, 102, 119, 127])(
+  it.each([0, 23, 32, 51, 59, 69, 79, 85, 102, 119, 127])(
     'refuses CC %i, which is not a sound setting',
     (controller) => {
       expect(() => makeFm1VaSoundControlMessage(controller, 0, 1)).toThrow(RangeError)

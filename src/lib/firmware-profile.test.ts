@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveFirmwareProfile, sendsBankTo } from './firmware-profile'
 
 const nothing = {
+  algorithmControl: false,
   bankDumps: false,
   bitcrush: false,
   effectControllers: false,
@@ -234,6 +235,15 @@ describe('resolveFirmwareProfile', () => {
     expect(fm1Va('FM-1_085').capabilities.soundControls).toBe(false)
     expect(fm1Va('FM-1_086').capabilities.soundControls).toBe(true)
     expect(fm1Va('FM-1_093').capabilities.soundControls).toBe(true)
+  })
+
+  it('sends CC 58, Algorithm, on FM-1+VA from FM-1_102, which added it', () => {
+    expect(fm1Va('FM-1_101').capabilities.algorithmControl).toBe(false)
+    expect(fm1Va('FM-1_102').capabilities).toMatchObject({
+      algorithmControl: true,
+      soundControls: true,
+    })
+    expect(fm1Va('FM-1_103').capabilities.algorithmControl).toBe(true)
   })
 
   it('plays Bitcrush and knob choices on FM-1+VA from FM-1_096, which added them', () => {
