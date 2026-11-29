@@ -31,7 +31,7 @@ The name sits in Felucca's `FM-1_9XY` range, where Felucca would reach it only a
 at 1.8 in November 2026). The Dinghy forks on the firmware page were checked for their identity
 (2026-11-29): fmel-1 and function-acid use the 950s, wt2 the 920s, bytemania the 940s, Prysm the
 980s, vibe-link `FM-1_984`, and Dinghy itself the 990s. None uses the 970s. CULTBOX reports
-`FM-1_333`, which the editor still reads as FM-1+VA; that is a separate question.
+`FM-1_333` on every release, which the editor leaves unidentified.
 
 ## What it takes over MIDI
 
@@ -79,7 +79,34 @@ the effect channel, would land on several of those, so the profile leaves out
 - No new MIDI message is sent: the identity query, dumps, and notes are what every firmware gets.
 - Analytics records the family `fm-lab` only.
 
+## Checked in an emulator (2026-11-29)
+
+FM Lab's release package `fmlab-1.4.0.fwsc` (SHA-256
+`450c2e05440af4843af9b51cd1defc49eacce05bc5bd78b8b0367141effebd5d`, as its GitHub release lists)
+ran unchanged in fm1-emu (`fm1-live`, commit `3e94cf0`), as docs/fm1-research.md, "Voices checked
+in an emulator", describes. Every message was built with the repository's own encoders
+(`fm1IdentityQuery`, `makeDx7SingleVoicePayload`, `makeDx7BankPayload`, `makeYamahaSysexMessage`),
+each voice renamed (`FMLABEMU01`, `FMLBBK01`…) so it could be found in RAM and flash, and sent over
+USB; the reply was read with `parseFm1IdentityReply`. Each run started from fresh flash, apart from
+the restart below. What it shows is **Likely**, never **Confirmed**: nothing can be heard, and the
+emulator cannot show timing.
+
+| Run                                                     | What happened                                                                                                                                                                                                           | Confidence                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Identity query                                          | `FM-1_974`; `classifyFm1Firmware` gives `fm-lab`. The USB device names itself `Felucca`, as Dinghy's forks do, which the editor's port choice does not match by name but still takes when no other instrument is listed | Likely, from the emulator |
+| One single-voice dump, as a slot click sends            | The voice's bytes are in the edit buffer, the screen shows the slot's own name with `*` (`A 1 EPIANO 1 *`), not the received name, and no flash command erases or writes                                                | Likely, from the emulator |
+| Two dumps one second apart, as two editor gestures send | The second replaces the first (its algorithm is drawn), and still no flash write                                                                                                                                        | Likely, from the emulator |
+| A bank on PRESETS `U3-13`                               | `BANK 3 RECEIVED`; flash erases and writes `0x0F8000`–`0x0F900F` only, all 32 names in it. Restarted from that flash, `U3-13` is `FMLBBK13` and the flash is unchanged                                                  | Likely, from the emulator |
+| A bank on factory voice A 1, fresh flash                | Written to `0x0FD000`–`0x0FE013`, another user bank's sectors, without a message on screen 3.5 s later                                                                                                                  | Likely, from the emulator |
+
+Check 5 below is a property of the editor rather than of FM Lab: every Control Change `useMidi`
+sends is gated on `effectControllers` or `sharedEffects`, and the sound controls on
+`soundControls`, none of which FM Lab's profile lists, so the editor sends it no Control Change.
+
 ## Hardware runs needed
+
+The emulator covered runs 1, 2 and 4 apart from what is heard, and 3 apart from the sound; a run on
+an FM1 still confirms them, by ear and on the real flash.
 
 1. Identity: FM Lab 1.4 answers the editor's identity query with `FM-1_974`.
 2. A slot click: the patch is heard, `*` shows it modified, and no other slot changes.

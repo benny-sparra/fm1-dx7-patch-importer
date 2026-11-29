@@ -109,6 +109,16 @@ describe('classifyFm1Firmware', () => {
     expect(classifyFm1Firmware('FM-1_899')).toEqual({ identity: 'FM-1_899', kind: 'fm1-va' })
   })
 
+  it('leaves CULTBOX, which names every release FM-1_333, unidentified', () => {
+    expect(classifyFm1Firmware('FM-1_333')).toEqual({ identity: 'FM-1_333', kind: 'unidentified' })
+  })
+
+  it('still reads the names either side of CULTBOX’s as FM-1+VA', () => {
+    for (const identity of ['FM-1_332', 'FM-1_334']) {
+      expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'fm1-va' })
+    }
+  })
+
   it('leaves the 700s, where community firmwares such as PERF-1 and FMER number themselves, unidentified', () => {
     for (const identity of ['FM-1_700', 'FM-1_736', 'FM-1_797', 'FM-1_799']) {
       expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'unidentified' })
