@@ -244,7 +244,11 @@ open everything an earlier release could have saved.
   firmware is `SMK-37 Pro_`, `SMK-37 Elite_`, or `MKE-P37_` and a release from `000` to `099`
   (`SMK-37 Pro_015` is its V15, not the FM1's). A port of FM-1 firmware to it keeps the model and
   its own number, such as Skiff's `714` or Felucca's `9XY`, and stays unidentified until a run
-  shows what it does. Any other name is unidentified, so no
+  shows what it does. Donner sells the FM1 as the POCKET FM, and its own firmware answers
+  `POCKET FM_015`, M-VAVE's V15 built under that name (docs/fm1-research.md, "Donner's POCKET
+  FM"), so that name alone counts as `mvave` at release 15; the badge and firmware setting name
+  Donner (`isDonnerFirmware`), and any other `POCKET FM_` name stays unidentified until its image
+  is read. Any other name is unidentified, so no
   firmware's behaviour is assumed for it. Felucca ignores DX7 voice data, Program Change, and the
   effect controllers, so it gets the cautious parameter changes like an unidentified firmware, and
   the badge, firmware setting, and bank instructions say that patches do not reach it. Analytics

@@ -1099,6 +1099,7 @@ export default {
     firmware: 'Firmware del FM1',
     firmwareChecking: 'Comprobando…',
     firmwareUnidentified: 'Sin identificar',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1315,6 +1316,9 @@ export default {
     fm1VaBadgeLabel: 'Firmware de Baud Girl, {{release}}',
     fm1VaBadgeTitle:
       'El FM1 usa el firmware de Baud Girl (FM-1+VA), {{release}}. Los sonidos que tocas le llegan como cambios sin guardar, así que nunca sobrescriben un preset.',
+    donnerBadgeLabel: 'Firmware de Donner, {{release}}',
+    donnerBadgeTitle:
+      'El POCKET FM usa el firmware original de Donner, {{release}}, basado en la V15 de M-VAVE. Los sonidos que tocas van a su búfer de edición.',
     mvaveBadgeLabel: 'Firmware de M-VAVE, {{release}}',
     mvaveBadgeTitle:
       'El FM1 usa el firmware original de M-VAVE, {{release}}. Los sonidos que tocas van a su búfer de edición.',

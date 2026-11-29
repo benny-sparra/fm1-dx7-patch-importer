@@ -54,6 +54,12 @@ describe('resolveFirmwareProfile', () => {
     ).toBe(true)
   })
 
+  it('gives Donner’s POCKET FM_015 exactly what M-VAVE’s V15 gets', () => {
+    expect(resolveFirmwareProfile({ identity: 'POCKET FM_015', kind: 'mvave' })).toEqual(
+      resolveFirmwareProfile({ identity: 'FM-1_015', kind: 'mvave' }),
+    )
+  })
+
   it('places the effect controllers at CC 70 from V16, which moved them there', () => {
     const effectControllerBase = (identity: string) =>
       resolveFirmwareProfile({ identity, kind: 'mvave' }).effectControllerBase

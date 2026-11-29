@@ -3386,6 +3386,41 @@ the third, and the fourth; the run of 2026-10-25 the rest of the third, and the 
     last until power-off unless SAVE is pressed? The chain order, yes (question 12). Run sheet:
     [`hardware-runs/stock-v16-control-research-run-sheet.md`](hardware-runs/stock-v16-control-research-run-sheet.md).
 
+### Donner's POCKET FM (read 2026-11-29)
+
+Donner sells the FM1 as the **POCKET FM** (SKU EC7867, £99.99 in November 2026), in dark grey.
+Its product page and manual show the FM1's panel, rear jacks, specifications, and menus: 6
+operators and 32 algorithms, 12 voices, 128 presets in banks A–D, DX7 bank import that asks for
+the bank on the FM1, USB and Bluetooth MIDI, and a 3.5 mm MIDI in. The manual describes one sound
+at a time, with **Note Channel** and **Effect Channel** on Globe page 1 and the six effects
+reorderable with SEL, as on M-VAVE's V15. It names no firmware version and lists no controller
+numbers.
+
+Donner's updater package (`MAC.zip` and `WINDOWS.zip`, dated 2026-11-18, from the product page's
+Download tab) holds M-VAVE's M-UPGRADE, a guide, and two images. Read on 2026-11-29 with the
+user's approval; nothing was sent to a device, the updater was not run, and the images stay
+outside the repository.
+
+- **`FM-1.fwsc`** (718,196 bytes, SHA-256 `d017fb65…5d5`) is byte for byte M-VAVE's
+  `FM-1_016.fwsc`. Donner's guide installs it before any community firmware and restores it on
+  the way back to Donner's own, so a POCKET FM can run M-VAVE's V16 and then answers `FM-1_016`.
+- **`POCKET FM_015.fwsc`** (699,988 bytes, SHA-256 `3b7a3dbb…396e`) is Donner's own firmware,
+  "DONNER 015" in its guide. It decrypts with the SFC cipher and key of the V16 reading below, which
+  gives `FM-1_015` and `FM-1_016` from M-VAVE's own images. **Likely:**
+  - The image holds the name **`POCKET FM_015`** where M-VAVE's V15 holds `FM-1_015`, so it
+    answers the identity query with that name.
+  - Its readable strings, every menu, prompt, and task name, match V15's exactly apart from that
+    name. About a third of its 16-byte blocks match V15's in order, as a fresh build of the same
+    code would, so it is V15 built under Donner's name. It was not disassembled.
+  - It holds no USB name of its own, as V15 holds none, so macOS should list it as
+    `USB Composite Device`, as it does the FM1.
+
+**Editor rule.** `POCKET FM_015` counts as M-VAVE's firmware at release 15
+(`classifyFm1Firmware`), so the POCKET FM gets V15's profile. The badge and the firmware setting
+name Donner, and analytics records the family `mvave`. Any other `POCKET FM_` name stays
+unidentified until its image is read, so no V16 behaviour is assumed for a later Donner release.
+**Needs hardware test:** no POCKET FM has answered the editor yet.
+
 ### M-VAVE SMK-37 Pro stock firmware (run 2026-11-03)
 
 The SMK-37 Pro is a 37-key controller on the FM1's board family (chip, loader, and engines; see

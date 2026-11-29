@@ -978,6 +978,7 @@ export default {
     firmware: 'FM1 固件',
     firmwareChecking: '正在检查…',
     firmwareUnidentified: '未识别',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1191,6 +1192,9 @@ export default {
     fm1VaBadgeLabel: 'Baud Girl 固件，{{release}}',
     fm1VaBadgeTitle:
       'FM1 运行的是 Baud Girl 的固件（FM-1+VA，{{release}}）。你试听的音色会作为未保存的编辑发送，绝不会覆盖预设。',
+    donnerBadgeLabel: 'Donner 固件，{{release}}',
+    donnerBadgeTitle:
+      'POCKET FM 运行的是 Donner 原厂固件（{{release}}），基于 M-VAVE 的 V15。你试听的音色会进入它的编辑缓冲区。',
     mvaveBadgeLabel: 'M-VAVE 固件，{{release}}',
     mvaveBadgeTitle:
       'FM1 运行的是 M-VAVE 原厂固件（{{release}}）。你试听的音色会进入它的编辑缓冲区。',

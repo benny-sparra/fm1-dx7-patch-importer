@@ -193,6 +193,11 @@ whole patch, so a knob or slider is heard on the FM1 when you let go of it. DX74
 to FM1** sends none and says why, and the app sends it no Program Change and no effect controls.
 This support was built from DX747's source and has not been run on an FM1 yet.
 
+Donner sells the FM1 as the **POCKET FM**. On Donner's own firmware the app names it **Donner
+POCKET FM** with Donner's release, such as 015, and treats it as M-VAVE's V15, which it is built
+from. Donner's updater can also install M-VAVE's V16, which the app names as M-VAVE's. A later
+Donner release shows as **Not identified** until it has been checked.
+
 M-VAVE's SMK-37 keyboard (SMK-37 Pro, SMK-37 Elite, or MKE-P37) runs the FM1's engines. On its
 own firmware the app names it **M-VAVE SMK-37** with its release, such as V15, in the page title
 and on **Send to SMK-37**, and chooses its **Private** MIDI port, the one that answers. Choosing an

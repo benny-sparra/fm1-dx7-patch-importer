@@ -19,6 +19,7 @@ import {
 import {
   classifyFm1Firmware,
   fm1IdentityQuery,
+  isDonnerFirmware,
   mayBeSloop,
   parseFm1IdentityReply,
   type Fm1Firmware,
@@ -120,7 +121,9 @@ type TrackDelivery = { announce: boolean; delivery: OfficialOpenTrackDelivery }
 function firmwareLogMessage(firmware: Fm1Firmware) {
   switch (firmware.kind) {
     case 'mvave':
-      return `The FM1 runs M-VAVE firmware ${firmware.identity}. Patches go to its edit buffer.`
+      return isDonnerFirmware(firmware)
+        ? `The FM1 is Donner's POCKET FM on Donner firmware ${firmware.identity}, built from M-VAVE's V15. Patches go to its edit buffer.`
+        : `The FM1 runs M-VAVE firmware ${firmware.identity}. Patches go to its edit buffer.`
     // FM-1+VA and the SMK-37 both store a dump; the SMK-37 is sent no bank either.
     case 'fm1-va':
     case 'smk37':
