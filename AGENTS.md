@@ -336,8 +336,15 @@ open everything an earlier release could have saved.
   approved its bytes on 2026-11-02: `F0 00 32 0D 41 00 00 40 02 1C 01 00 00 60 06 00 00 28 00 F7`
   (command `0x23`, object 5, offset `0x9C`, 54 bytes, `makeV16LiveEffectsReadRequest`), once on an
   explicit action, then once per front-panel change in the run of
-  `docs/v16-fx-readback-validation.md`, with no retry and nothing sent after a failure. A longer
-  read, up to the 215 bytes, needs its own approval. A read
+  `docs/v16-fx-readback-validation.md`, with no retry and nothing sent after a failure. The owner
+  approved one more read on 2026-11-29, the selected Voice's edit buffer:
+  `F0 00 32 0D 41 00 00 40 02 00 00 00 00 40 13 00 00 5E 00 F7` (command `0x23`, object 5,
+  offset 0, 156 bytes, `makeV16LiveVoiceReadRequest` in `src/lib/v16-live-voice.ts`). The
+  development probe **V16 voice read (dev)** sends it once per press, on stock `FM-1_016` only,
+  for the run in `docs/v16-voice-readback-validation.md`, with no retry and nothing sent after a
+  failure. Nothing in production sends it until that run is recorded and the owner chooses where
+  **Read patch from FM1** goes. Any other length or offset, the full 215 bytes included, needs
+  its own approval. A read
   never triggers the live-edit sender, updates only browser state on a complete valid reply, and
   never overwrites a named preset. The run of 2026-11-05
   (`docs/hardware-runs/stock-v16-live-fx-read-2026-11-05.md`) confirmed every byte, so
@@ -672,13 +679,15 @@ open everything an earlier release could have saved.
 npm run build`, since `resolveSentryRelease` puts it in the entry. A local build without one
   read 25 B of headroom where CI's was 13 B over.
 - Vite's manifest is used by `npm run bundle:check` to follow all transitive static JavaScript imports.
-  Dynamic imports are excluded. Do not weaken or bypass the 171 KiB gzip budget; raising it needs
+  Dynamic imports are excluded. Do not weaken or bypass the 172 KiB gzip budget; raising it needs
   explicit approval, as the drag-to-bank copy's raise from 148 KiB, workspace backup's raise from
   149 KiB, React 19.3's raise from 151 KiB, the FM-1+VA header photos' raise from 162 KiB,
   reading FM-1+VA presets from the FM1's raise from 163 KiB, Vite 8.3.2's raise from 164 KiB,
   the sweep's accessibility fixes' raise from 165 KiB, and sending patches to Official Open's DX7
   tracks' raise from 166 KiB (approved 2026-10-16), the patch menu's headings' raise from
-  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
+  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), the quality sweep's raise from 171 KiB (approved 2026-11-29, about 360 B: the storage revision
+  checks in `patch-library-storage` and `usePatchLibrary`, focus returning to the slot in `App`, and
+  the FX preset library's fixes), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
   family, badge, bank guard, port and input choice, and the device name in the title and on
   Send, about 400 B) had. That send costs about 380 B in the entry:
   its branch and state in `useMidi`, the track status's lazy mount in `RootLayout`, two profile

@@ -2902,6 +2902,14 @@ copy of the emulator's own flash file (`--flash`), never on an FM1.
 | Can object 5's live read cover more than the approved 54 bytes? | Yes, in the emulator: every range inside the 215 bytes answered with the selected Voice's 156-byte voice and then the live effects, matching RAM, after the 8 request bytes. A range reaching past byte 215 was refused (`00 59 00 …` status 1). A longer read on an FM1 still needs its own approval.                                                                                                                                |
 | How does the front panel select a Voice?                        | Still not found. Beyond the first round's sweeps, every key held for 2 s or tapped twice, every pair of the 14 buttons pressed together, and each button's screen or hold with each of the 27 note keys left the selected Voice (`0x01C33EEB`) at Voice 1. GLOBE's first page shows Voices 1–4 with their On/Off and channel, which its knobs edit.                                                                                   |
 
+**Reading the voice back (2026-11-29).** Object 5's read at offset 0, length 156
+(`F0 00 32 0D 41 00 00 40 02 00 00 00 00 40 13 00 00 5E 00 F7`), sent after a single-voice dump
+on channel 1, answered with the request's 8 bytes echoed and then 156 bytes. The first 155 were
+the dump's voice byte for byte, and byte 155 was 63 (operator enable). After one parameter change,
+the next read differed only at that parameter. So the read returns the selected Voice's edit
+buffer with its unsaved edits. This is **Likely**, checked in an emulator, and not approved for
+an FM1: docs/v16-voice-readback-validation.md plans the approval and the hardware run.
+
 **How to repeat it.** `cargo build --release -p fm1-live` in a checkout, then
 `fm1-live --fwsc FM-1_016.fwsc --usb --midi none --shot 3000` with
 `FM1_USB_SEND='2000:<hex>'` (USB), `FM1_BENCH_KEYS='2000:m<hex>'` (TRS jack) or key and knob
