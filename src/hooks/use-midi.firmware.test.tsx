@@ -16,6 +16,7 @@ import {
   feluccaIdentityReply,
   feluccaOrSloopIdentityReply,
   fm1VaIdentityReply,
+  fmLabIdentityReply,
   makeFakeFm1Ports,
   mvaveIdentityReply,
   mvaveV16IdentityReply,
@@ -152,6 +153,16 @@ describe('useMidi firmware identification', () => {
     ])
   })
 
+  it('identifies FM Lab, not Felucca, and says in the log where patches go', async () => {
+    const { result } = await connect(makeFakeFm1Ports({ reply: fmLabIdentityReply }))
+
+    expect(result.current.firmware).toEqual({ identity: 'FM-1_974', kind: 'fm-lab' })
+    expect(logMessages(result)).toContainEqual([
+      'system',
+      'The FM1 runs FM Lab firmware FM-1_974. Patches go to its editor as unsaved edits, and a bank replaces the user bank it is on. No Program Change or effect controller is sent.',
+    ])
+  })
+
   it('stays checking until the FM1 answers', async () => {
     const { result } = await connect(makeFakeFm1Ports())
 
@@ -285,6 +296,14 @@ describe('useMidi firmware analytics', () => {
     expect(firmwareEvents()).toEqual([['fm1_identified', { firmware: 'official-open' }]])
   })
 
+  it('reports FM Lab by its family, without its name', async () => {
+    const firmwareEvents = trackFirmwareEvents()
+
+    await connect(makeFakeFm1Ports({ reply: fmLabIdentityReply }))
+
+    expect(firmwareEvents()).toEqual([['fm1_identified', { firmware: 'fm-lab' }]])
+  })
+
   it('reports DX747 by its family, without its name', async () => {
     const firmwareEvents = trackFirmwareEvents()
 
@@ -356,6 +375,40 @@ describe('useMidi patch sends by firmware', () => {
     expect(logMessages(result)).toContainEqual([
       'out',
       `Sent ${voice.name} as parameter changes, an unsaved edit of the selected preset. Save on the FM1 to store it.`,
+    ])
+  })
+
+  it('sends a patch to FM Lab as one single-voice dump, with no Program Change or effects', async () => {
+    const ports = makeFakeFm1Ports({ reply: fmLabIdentityReply })
+    const { result } = await connect(ports)
+
+    const sent = result.current.sendVoice(voice)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+
+    await expect(sent).resolves.toBe(true)
+    expect(ports.output.sendSysex).toHaveBeenCalledTimes(1)
+    expect(ports.output.sendSysex.mock.calls[0][0]).toBe(0x43)
+    // Nothing but the identity query goes out as a short message: no Program Change, no effect.
+    expect(ports.output.send).toHaveBeenCalledTimes(identityQueries(ports.output).length)
+    expect(logMessages(result)).toContainEqual([
+      'out',
+      `Sent ${voice.name}. It is an unsaved edit: press SAVE on the FM1 to keep it.`,
+    ])
+  })
+
+  it('sends FM Lab a bank as one DX7 bulk dump and says where it goes', async () => {
+    const ports = makeFakeFm1Ports({ reply: fmLabIdentityReply })
+    const { result } = await connect(ports)
+
+    const sent = result.current.sendBank('A', makeDemoVoices())
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+
+    await expect(sent).resolves.toEqual({ ok: true })
+    expect(ports.output.sendSysex).toHaveBeenCalledTimes(1)
+    expect(ports.output.sendSysex.mock.calls[0][0]).toBe(0x43)
+    expect(logMessages(result)).toContainEqual([
+      'out',
+      'Sent bank A. FM Lab saves it in the user bank it is on.',
     ])
   })
 

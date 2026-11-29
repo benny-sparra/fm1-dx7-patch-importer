@@ -14,6 +14,7 @@ import {
 import type { MidiController } from '@/hooks/use-midi'
 import { sendsBankTo } from '@/lib/firmware-profile'
 import { mayBeSloop } from '@/lib/fm1-firmware'
+import { cn } from '@/lib/utils'
 import { fm1SynthImage, fm1VaBankScreenImage } from '@/lib/fm1-responsive-images'
 
 type Fm1BankSelectionDialogProps = {
@@ -51,19 +52,24 @@ export function Fm1BankSelectionDialog({
     midi.firmware,
     midi.outputs.find((output) => output.id === midi.selectedOutputId)?.name,
   )
-  // M-VAVE's firmware and FM-1+VA choose the destination bank differently. Until the editor knows
-  // which one the FM1 runs, it gives M-VAVE's steps and says how FM-1+VA differs. Felucca and SLOOP
-  // ignore DX7 banks, so the dialog says so before the bank is sent.
+  // M-VAVE's firmware, FM-1+VA, and FM Lab choose the destination bank differently. Until the
+  // editor knows which one the FM1 runs, it gives M-VAVE's steps and says how FM-1+VA differs.
+  // Felucca and SLOOP ignore DX7 banks, so the dialog says so before the bank is sent.
   const firmwareKind = midi.firmware.kind
   const steps =
     firmwareKind === 'fm1-va'
       ? (['dialogs.bankFm1VaStep1', 'dialogs.bankFm1VaStep2', 'dialogs.bankFm1VaStep3'] as const)
-      : (['dialogs.bankStep1', 'dialogs.bankStep2', 'dialogs.bankStep3'] as const)
-  // The photo shows the screen the steps describe.
+      : firmwareKind === 'fm-lab'
+        ? (['dialogs.bankFmLabStep1', 'dialogs.bankFmLabStep2', 'dialogs.bankFmLabStep3'] as const)
+        : (['dialogs.bankStep1', 'dialogs.bankStep2', 'dialogs.bankStep3'] as const)
+  // The photo shows the screen the steps describe. FM Lab has its own screens, which no photo
+  // here shows, so it has none.
   const photo =
-    firmwareKind === 'fm1-va'
-      ? { alt: t('dialogs.bankFm1VaImage'), image: fm1VaBankScreenImage }
-      : { alt: t('dialogs.bankImage'), image: fm1SynthImage }
+    firmwareKind === 'fm-lab'
+      ? null
+      : firmwareKind === 'fm1-va'
+        ? { alt: t('dialogs.bankFm1VaImage'), image: fm1VaBankScreenImage }
+        : { alt: t('dialogs.bankImage'), image: fm1SynthImage }
   const firmwareNote = mayBeSloop(midi.firmware)
     ? t('dialogs.bankFeluccaOrSloopNote')
     : firmwareKind === 'felucca'
@@ -93,7 +99,9 @@ export function Fm1BankSelectionDialog({
             sysexUnavailable
               ? 'midi.sysexWarningTitle'
               : sendsBank
-                ? 'dialogs.bankTitle'
+                ? firmwareKind === 'fm-lab'
+                  ? 'dialogs.bankFmLabTitle'
+                  : 'dialogs.bankTitle'
                 : firmwareKind === 'dx747'
                   ? 'dialogs.bankDx747Title'
                   : firmwareKind === 'official-open'
@@ -125,7 +133,10 @@ export function Fm1BankSelectionDialog({
           </div>
         ) : (
           <div
-            className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center"
+            className={cn(
+              'grid gap-5 p-5',
+              photo ? 'sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center' : null,
+            )}
             key="bank-selection"
           >
             {[note, firmwareNote].map((text) =>
@@ -163,19 +174,21 @@ export function Fm1BankSelectionDialog({
               </li>
             </ol>
 
-            <figure className="rounded-lg border bg-[var(--fm1-photo-backdrop)] p-3 shadow-inner">
-              <img
-                alt={photo.alt}
-                className="mx-auto h-auto w-full"
-                decoding="async"
-                height={photo.image.height}
-                loading="lazy"
-                sizes="(min-width: 640px) 194px, calc(100vw - 98px)"
-                src={photo.image.src}
-                srcSet={photo.image.srcSet}
-                width={photo.image.width}
-              />
-            </figure>
+            {photo ? (
+              <figure className="rounded-lg border bg-[var(--fm1-photo-backdrop)] p-3 shadow-inner">
+                <img
+                  alt={photo.alt}
+                  className="mx-auto h-auto w-full"
+                  decoding="async"
+                  height={photo.image.height}
+                  loading="lazy"
+                  sizes="(min-width: 640px) 194px, calc(100vw - 98px)"
+                  src={photo.image.src}
+                  srcSet={photo.image.srcSet}
+                  width={photo.image.width}
+                />
+              </figure>
+            ) : null}
           </div>
         )}
       </DialogBody>

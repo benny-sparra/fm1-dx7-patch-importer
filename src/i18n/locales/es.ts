@@ -22,6 +22,12 @@ export default {
     bankOfficialOpenTitle:
       'El firmware Open de M-VAVE ignora los bancos DX7, así que no se envía ninguno',
     bankSmk37Title: 'El SMK-37 guardaría un banco sobre sus presets, así que no se envía ninguno',
+    bankFmLabTitle: 'Elige el banco de usuario en tu FM1 antes de enviar',
+    bankFmLabStep1:
+      'En el FM1, gira PRESETS hasta un sonido del banco de usuario que quieres reemplazar, de U1 a U8.',
+    bankFmLabStep2:
+      'Envía el banco. Reemplaza los 32 sonidos de ese banco o, desde un sonido de fábrica, los del banco de usuario en el que guardaste por última vez.',
+    bankFmLabStep3: 'FM Lab guarda los 32 sonidos al instante y muestra RECEIVED.',
     bankDx747Title: 'DX747 no acepta bancos por MIDI, así que no se envía ninguno',
     bankFeluccaNote:
       'Felucca ignora los bancos DX7, así que enviar este banco no cambia sus presets.',
@@ -1002,14 +1008,23 @@ export default {
     leftOutNote_other:
       'Un banco contiene 32 sonidos, así que solo se envían los primeros 32 favoritos. Los últimos {{count, number}} se quedan aquí.',
     sent: 'Se envió Favoritos. Elige su destino en el FM1.',
+    sentFmLab: 'Se envió Favoritos. FM Lab guardó el envío en el banco de usuario en el que está.',
     sentWithInit:
       'Se envió Favoritos, con INIT VOICE en la última posición. Elige su destino en el FM1.',
+    sentWithInitFmLab:
+      'Se envió Favoritos, con INIT VOICE en la última posición. FM Lab guardó el envío en el banco de usuario en el que está.',
     sentWithInit_other:
       'Se envió Favoritos, con INIT VOICE en las últimas {{count, number}} posiciones. Elige su destino en el FM1.',
+    sentWithInitFmLab_other:
+      'Se envió Favoritos, con INIT VOICE en las últimas {{count, number}} posiciones. FM Lab guardó el envío en el banco de usuario en el que está.',
     sentLeftOut:
       'Se enviaron los primeros 32 favoritos; el último quedó fuera. Elige su destino en el FM1.',
+    sentLeftOutFmLab:
+      'Se enviaron los primeros 32 favoritos; el último quedó fuera. FM Lab guardó el envío en el banco de usuario en el que está.',
     sentLeftOut_other:
       'Se enviaron los primeros 32 favoritos; los últimos {{count, number}} quedaron fuera. Elige su destino en el FM1.',
+    sentLeftOutFmLab_other:
+      'Se enviaron los primeros 32 favoritos; los últimos {{count, number}} quedaron fuera. FM Lab guardó el envío en el banco de usuario en el que está.',
     sendUnavailable:
       'No se pudo preparar el envío de Favoritos. Recarga la página e inténtalo de nuevo.',
     savedWithFavourites: 'Se guardó «{{patch}}» en la biblioteca y en su copia de Favoritos.',
@@ -1103,6 +1118,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca o SLOOP {{identity}}',
@@ -1327,6 +1343,9 @@ export default {
     officialOpenBadgeLabel: 'Firmware Open de M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'Firmware Open de M-VAVE, {{release}}, una groovebox de ocho pistas. Un sonido en el que haces clic o que editas va a la pista del canal de notas cuando esa pista usa DX7. Ignora los bancos DX7, y los controles de efectos no envían nada, porque los tomaría como cambios en sus pistas.',
+    fmLabBadgeLabel: 'Firmware FM Lab, {{release}}',
+    fmLabBadgeTitle:
+      'El FM1 usa FM Lab, {{release}}, un sintetizador DX7. Un sonido en el que haces clic o que editas le llega como una edición sin guardar, y un banco reemplaza el banco de usuario en el que está. El editor no le envía Program Change ni controles de efectos.',
     dx747BadgeLabel: 'Firmware DX747, {{release}}',
     dx747BadgeTitle:
       'El FM1 usa DX747, {{release}}: hasta ocho partes, cada una en su propio canal. Un sonido en el que haces clic o que editas va a la parte del canal de notas. No acepta bancos, y el editor no envía Program Change ni controles de efectos.',
@@ -1432,6 +1451,8 @@ export default {
     deleteBankConfirm: '¿Eliminar «{{name}}» y todos sus sonidos? Puedes deshacer esta acción.',
     sendTitle: 'Enviar las 32 voces y elegir el banco de destino en el FM1',
     sentStatus: 'Se envió «{{bank}}». Elige su destino en el FM1.',
+    sentStatusFmLab:
+      'Se envió «{{bank}}». FM Lab guardó el envío en el banco de usuario en el que está.',
     notSent: 'No se envió el banco. Abre el registro MIDI y vuelve a intentarlo.',
     sendUnavailable:
       'No se pudo preparar el banco para enviarlo. Recarga la página y vuelve a intentarlo.',
@@ -1542,8 +1563,12 @@ export default {
     eightBitPatch: 'Preset 8-Bit',
     sentStatusWithInit:
       'Se envió el banco {{bank}}, con INIT VOICE en lugar de su preset Virtual Analog u 8-Bit. Elige su destino en el FM1.',
+    sentStatusWithInitFmLab:
+      'Se envió el banco {{bank}}, con INIT VOICE en lugar de su preset Virtual Analog u 8-Bit. FM Lab guardó el envío en el banco de usuario en el que está.',
     sentStatusWithInit_other:
       'Se envió el banco {{bank}}, con INIT VOICE en lugar de sus {{count, number}} presets Virtual Analog u 8-Bit. Elige su destino en el FM1.',
+    sentStatusWithInitFmLab_other:
+      'Se envió el banco {{bank}}, con INIT VOICE en lugar de sus {{count, number}} presets Virtual Analog u 8-Bit. FM Lab guardó el envío en el banco de usuario en el que está.',
     virtualAnalogInitNote:
       'Un banco DX7 no tiene sitio para un preset Virtual Analog u 8-Bit, así que el de este banco se envía como INIT VOICE.',
     virtualAnalogInitNote_other:

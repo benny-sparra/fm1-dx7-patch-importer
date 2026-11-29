@@ -23,6 +23,12 @@ export default {
       'Le firmware Open de M-VAVE ignore les banques DX7, donc aucune n’est envoyée',
     bankSmk37Title:
       'Le SMK-37 enregistrerait une banque par-dessus ses presets, donc aucune n’est envoyée',
+    bankFmLabTitle: 'Choisissez la banque utilisateur sur votre FM1 avant l’envoi',
+    bankFmLabStep1:
+      'Sur le FM1, tournez PRESETS jusqu’à un son de la banque utilisateur à remplacer, de U1 à U8.',
+    bankFmLabStep2:
+      'Envoyez la banque. Elle remplace les 32 sons de cette banque ou, depuis un son d’usine, ceux de la dernière banque utilisateur où vous avez enregistré.',
+    bankFmLabStep3: 'FM Lab enregistre aussitôt les 32 sons et affiche RECEIVED.',
     bankDx747Title: 'DX747 n’accepte pas de banque par MIDI, donc aucune n’est envoyée',
     bankFeluccaNote:
       'Felucca ignore les banques DX7, donc envoyer cette banque ne modifie pas ses presets.',
@@ -1001,14 +1007,24 @@ export default {
     leftOutNote_other:
       'Une banque contient 32 sons : seuls les 32 premiers favoris sont envoyés. Les {{count, number}} derniers restent ici.',
     sent: 'Les favoris ont été envoyés. Choisissez leur destination sur le FM1.',
+    sentFmLab:
+      'Les favoris ont été envoyés. FM Lab les a enregistrés dans la banque utilisateur où il se trouve.',
     sentWithInit:
       'Les favoris ont été envoyés, avec INIT VOICE dans le dernier emplacement. Choisissez leur destination sur le FM1.',
+    sentWithInitFmLab:
+      'Les favoris ont été envoyés, avec INIT VOICE dans le dernier emplacement. FM Lab les a enregistrés dans la banque utilisateur où il se trouve.',
     sentWithInit_other:
       'Les favoris ont été envoyés, avec INIT VOICE dans les {{count, number}} derniers emplacements. Choisissez leur destination sur le FM1.',
+    sentWithInitFmLab_other:
+      'Les favoris ont été envoyés, avec INIT VOICE dans les {{count, number}} derniers emplacements. FM Lab les a enregistrés dans la banque utilisateur où il se trouve.',
     sentLeftOut:
       'Les 32 premiers favoris ont été envoyés ; le dernier a été laissé de côté. Choisissez leur destination sur le FM1.',
+    sentLeftOutFmLab:
+      'Les 32 premiers favoris ont été envoyés ; le dernier a été laissé de côté. FM Lab les a enregistrés dans la banque utilisateur où il se trouve.',
     sentLeftOut_other:
       'Les 32 premiers favoris ont été envoyés ; les {{count, number}} derniers ont été laissés de côté. Choisissez leur destination sur le FM1.',
+    sentLeftOutFmLab_other:
+      'Les 32 premiers favoris ont été envoyés ; les {{count, number}} derniers ont été laissés de côté. FM Lab les a enregistrés dans la banque utilisateur où il se trouve.',
     sendUnavailable: 'Impossible de préparer l’envoi des favoris. Rechargez la page et réessayez.',
     savedWithFavourites:
       '« {{patch}} » a été enregistré dans la bibliothèque et dans sa copie des favoris.',
@@ -1104,6 +1120,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca ou SLOOP {{identity}}',
@@ -1329,6 +1346,9 @@ export default {
     officialOpenBadgeLabel: 'Firmware Open de M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'Firmware Open de M-VAVE, {{release}}, une groovebox à huit pistes. Un son sur lequel vous cliquez ou que vous modifiez va à la piste du canal des notes quand cette piste utilise DX7. Il ignore les banques DX7, et les commandes d’effets n’envoient rien, car il les prendrait pour des modifications de ses pistes.',
+    fmLabBadgeLabel: 'Firmware FM Lab, {{release}}',
+    fmLabBadgeTitle:
+      'Le FM1 utilise FM Lab, {{release}}, un synthé DX7. Un son sur lequel vous cliquez ou que vous modifiez lui parvient comme une modification non enregistrée, et une banque remplace la banque utilisateur où il se trouve. L’éditeur ne lui envoie ni Program Change ni contrôles d’effets.',
     dx747BadgeLabel: 'Firmware DX747, {{release}}',
     dx747BadgeTitle:
       'Le FM1 utilise DX747, {{release}} : jusqu’à huit parties, chacune sur son propre canal. Un son sur lequel vous cliquez ou que vous modifiez va à la partie du canal des notes. Il n’accepte aucune banque, et l’éditeur n’envoie ni Program Change ni commandes d’effets.',
@@ -1436,6 +1456,8 @@ export default {
       'Supprimer « {{name}} » et tous ses sons ? Vous pourrez annuler cette action.',
     sendTitle: 'Envoyer les 32 voix et choisir la banque de destination sur le FM1',
     sentStatus: '« {{bank}} » a été envoyée. Choisissez sa destination sur le FM1.',
+    sentStatusFmLab:
+      '« {{bank}} » a été envoyée. FM Lab l’a enregistrée dans la banque utilisateur où il se trouve.',
     notSent: 'La banque n’a pas été envoyée. Consultez le journal MIDI, puis réessayez.',
     sendUnavailable:
       'La banque n’a pas pu être préparée pour l’envoi. Rechargez la page et réessayez.',
@@ -1544,8 +1566,12 @@ export default {
     eightBitPatch: 'Preset 8-Bit',
     sentStatusWithInit:
       'La banque {{bank}} a été envoyée, avec INIT VOICE à la place de son preset Virtual Analog ou 8-Bit. Choisissez sa destination sur le FM1.',
+    sentStatusWithInitFmLab:
+      'La banque {{bank}} a été envoyée, avec INIT VOICE à la place de son preset Virtual Analog ou 8-Bit. FM Lab l’a enregistrée dans la banque utilisateur où il se trouve.',
     sentStatusWithInit_other:
       'La banque {{bank}} a été envoyée, avec INIT VOICE à la place de ses {{count, number}} presets Virtual Analog ou 8-Bit. Choisissez sa destination sur le FM1.',
+    sentStatusWithInitFmLab_other:
+      'La banque {{bank}} a été envoyée, avec INIT VOICE à la place de ses {{count, number}} presets Virtual Analog ou 8-Bit. FM Lab l’a enregistrée dans la banque utilisateur où il se trouve.',
     virtualAnalogInitNote:
       'Une banque DX7 n’a pas de place pour un preset Virtual Analog ou 8-Bit : celui de cette banque est donc envoyé comme INIT VOICE.',
     virtualAnalogInitNote_other:

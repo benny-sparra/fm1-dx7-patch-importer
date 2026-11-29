@@ -20,6 +20,12 @@ export default {
       'На прошивці Baud Girl FM1 натомість запитає «Replace Bank A?» і почне з банку A. Поверніть ALGORITHM до потрібного банку, а SELECT — на Replace, і натисніть SEL.',
     bankOfficialOpenTitle: 'Прошивка Open від M-VAVE ігнорує банки DX7, тож жоден не надсилається',
     bankSmk37Title: 'SMK-37 записала б банк поверх своїх пресетів, тож жоден не надсилається',
+    bankFmLabTitle: 'Перед надсиланням оберіть банк користувача на FM1',
+    bankFmLabStep1:
+      'На FM1 поверніть PRESETS до патча в банку користувача, який треба замінити, від U1 до U8.',
+    bankFmLabStep2:
+      'Надішліть банк. Він замінить усі 32 патчі цього банку, а якщо вибрано заводський патч — банку користувача, у який ви зберігали востаннє.',
+    bankFmLabStep3: 'FM Lab одразу збереже 32 патчі й покаже RECEIVED.',
     bankDx747Title: 'DX747 не приймає банки через MIDI, тож жоден не надсилається',
     bankFeluccaNote: 'Felucca ігнорує банки DX7, тож надсилання цього банку не змінить її пресети.',
     bankFeluccaOrSloopNote:
@@ -1045,22 +1051,40 @@ export default {
     leftOutNote_other:
       'Банк вміщує 32 патчі, тож надсилаються лише перші 32 обрані патчі. Ще {{count, number}} патчів лишаються тут.',
     sent: 'Обране надіслано. Оберіть банк призначення на FM1.',
+    sentFmLab:
+      'Обране надіслано. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentWithInit:
       'Обране надіслано; INIT VOICE займає {{count, number}} останній слот. Оберіть банк призначення на FM1.',
+    sentWithInitFmLab:
+      'Обране надіслано; INIT VOICE займає {{count, number}} останній слот. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentWithInit_few:
       'Обране надіслано; INIT VOICE займає {{count, number}} останні слоти. Оберіть банк призначення на FM1.',
+    sentWithInitFmLab_few:
+      'Обране надіслано; INIT VOICE займає {{count, number}} останні слоти. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentWithInit_many:
       'Обране надіслано; INIT VOICE займає {{count, number}} останніх слотів. Оберіть банк призначення на FM1.',
+    sentWithInitFmLab_many:
+      'Обране надіслано; INIT VOICE займає {{count, number}} останніх слотів. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentWithInit_other:
       'Обране надіслано; INIT VOICE займає {{count, number}} останніх слотів. Оберіть банк призначення на FM1.',
+    sentWithInitFmLab_other:
+      'Обране надіслано; INIT VOICE займає {{count, number}} останніх слотів. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentLeftOut:
       'Надіслано перші 32 обрані патчі; ще {{count, number}} патч не ввійшов. Оберіть банк призначення на FM1.',
+    sentLeftOutFmLab:
+      'Надіслано перші 32 обрані патчі; ще {{count, number}} патч не ввійшов. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentLeftOut_few:
       'Надіслано перші 32 обрані патчі; ще {{count, number}} патчі не ввійшли. Оберіть банк призначення на FM1.',
+    sentLeftOutFmLab_few:
+      'Надіслано перші 32 обрані патчі; ще {{count, number}} патчі не ввійшли. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentLeftOut_many:
       'Надіслано перші 32 обрані патчі; ще {{count, number}} патчів не ввійшли. Оберіть банк призначення на FM1.',
+    sentLeftOutFmLab_many:
+      'Надіслано перші 32 обрані патчі; ще {{count, number}} патчів не ввійшли. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentLeftOut_other:
       'Надіслано перші 32 обрані патчі; ще {{count, number}} патчів не ввійшли. Оберіть банк призначення на FM1.',
+    sentLeftOutFmLab_other:
+      'Надіслано перші 32 обрані патчі; ще {{count, number}} патчів не ввійшли. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sendUnavailable:
       'Не вдалося підготувати Обране до надсилання. Перезавантажте сторінку й спробуйте ще раз.',
     savedWithFavourites: '«{{patch}}» збережено в бібліотеці та в його копії в Обраному.',
@@ -1161,6 +1185,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca або SLOOP {{identity}}',
@@ -1385,6 +1410,9 @@ export default {
     officialOpenBadgeLabel: 'Прошивка Open від M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'Прошивка Open від M-VAVE, {{release}}, groovebox на вісім доріжок. Патч, який ви клацаєте чи редагуєте, надходить на доріжку на каналі нот, якщо ця доріжка працює на DX7. Банки DX7 вона ігнорує, а керування ефектами нічого не надсилає, бо вона сприйняла б його як зміни своїх доріжок.',
+    fmLabBadgeLabel: 'Прошивка FM Lab, {{release}}',
+    fmLabBadgeTitle:
+      'На FM1 працює FM Lab, {{release}}, синтезатор DX7. Патч, який ви клацаєте чи редагуєте, надходить як незбережена зміна, а банк замінює банк користувача, на якому стоїть FM Lab. Редактор не надсилає йому Program Change чи керування ефектами.',
     dx747BadgeLabel: 'Прошивка DX747, {{release}}',
     dx747BadgeTitle:
       'На FM1 працює DX747, {{release}}: до восьми партій, кожна на власному каналі. Патч, який ви клацаєте чи редагуєте, надходить на партію на каналі нот. Банків прошивка не приймає, а редактор не надсилає ні Program Change, ні керування ефектами.',
@@ -1490,6 +1518,8 @@ export default {
     deleteBankConfirm: 'Видалити «{{name}}» разом з усіма патчами? Цю дію можна скасувати.',
     sendTitle: 'Надіслати всі 32 патчі; банк призначення оберіть на FM1',
     sentStatus: 'Банк «{{bank}}» надіслано. Оберіть банк призначення на FM1.',
+    sentStatusFmLab:
+      'Банк «{{bank}}» надіслано. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     notSent: 'Банк не надіслано. Перегляньте подробиці в журналі MIDI і спробуйте ще раз.',
     sendUnavailable:
       'Не вдалося підготувати банк до надсилання. Перезавантажте сторінку й спробуйте ще раз.',
@@ -1599,12 +1629,20 @@ export default {
     swapFailed: 'Не вдалося поміняти патчі місцями.',
     sentStatusWithInit:
       'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресету Virtual Analog або 8-Bit. Оберіть банк призначення на FM1.',
+    sentStatusWithInitFmLab:
+      'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресету Virtual Analog або 8-Bit. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentStatusWithInit_few:
       'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. Оберіть банк призначення на FM1.',
+    sentStatusWithInitFmLab_few:
+      'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentStatusWithInit_many:
       'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. Оберіть банк призначення на FM1.',
+    sentStatusWithInitFmLab_many:
+      'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     sentStatusWithInit_other:
       'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. Оберіть банк призначення на FM1.',
+    sentStatusWithInitFmLab_other:
+      'Банк «{{bank}}» надіслано з INIT VOICE замість {{count, number}} пресетів Virtual Analog або 8-Bit. FM Lab одразу зберіг надіслане в банку користувача, на якому стоїть.',
     virtualAnalogInitNote:
       'У банку DX7 немає місця для пресету Virtual Analog або 8-Bit, тож {{count, number}} такий пресет цього банку буде надіслано як INIT VOICE.',
     virtualAnalogInitNote_few:

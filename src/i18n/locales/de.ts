@@ -22,6 +22,12 @@ export default {
       'Die Open-Firmware von M-VAVE ignoriert DX7-Bänke, deshalb wird keine gesendet',
     bankSmk37Title:
       'Das SMK-37 würde eine Bank über seine Presets speichern, deshalb wird keine gesendet',
+    bankFmLabTitle: 'Wähle vor dem Senden die User-Bank am FM1',
+    bankFmLabStep1:
+      'Drehe am FM1 PRESETS auf einen Sound in der User-Bank, die ersetzt werden soll, U1 bis U8.',
+    bankFmLabStep2:
+      'Sende die Bank. Sie ersetzt alle 32 Sounds dieser Bank oder, von einem Werkssound aus, der User-Bank, in die du zuletzt gespeichert hast.',
+    bankFmLabStep3: 'FM Lab speichert die 32 Sounds sofort und zeigt RECEIVED.',
     bankDx747Title: 'DX747 nimmt keine Bank über MIDI an, deshalb wird keine gesendet',
     bankFeluccaNote:
       'Felucca ignoriert DX7-Bänke, das Senden dieser Bank ändert ihre Presets also nicht.',
@@ -1018,14 +1024,24 @@ export default {
     leftOutNote_other:
       'Eine Bank fasst 32 Sounds, darum werden nur die ersten 32 Favoriten gesendet. Die letzten {{count, number}} bleiben hier.',
     sent: 'Die Favoriten wurden gesendet. Wähle ihr Ziel am FM1.',
+    sentFmLab:
+      'Die Favoriten wurden gesendet. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sentWithInit:
       'Die Favoriten wurden gesendet, mit INIT VOICE auf dem letzten Platz. Wähle ihr Ziel am FM1.',
+    sentWithInitFmLab:
+      'Die Favoriten wurden gesendet, mit INIT VOICE auf dem letzten Platz. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sentWithInit_other:
       'Die Favoriten wurden gesendet, mit INIT VOICE auf den letzten {{count, number}} Plätzen. Wähle ihr Ziel am FM1.',
+    sentWithInitFmLab_other:
+      'Die Favoriten wurden gesendet, mit INIT VOICE auf den letzten {{count, number}} Plätzen. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sentLeftOut:
       'Die ersten 32 Favoriten wurden gesendet, der letzte nicht. Wähle ihr Ziel am FM1.',
+    sentLeftOutFmLab:
+      'Die ersten 32 Favoriten wurden gesendet, der letzte nicht. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sentLeftOut_other:
       'Die ersten 32 Favoriten wurden gesendet, die letzten {{count, number}} nicht. Wähle ihr Ziel am FM1.',
+    sentLeftOutFmLab_other:
+      'Die ersten 32 Favoriten wurden gesendet, die letzten {{count, number}} nicht. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sendUnavailable:
       'Die Favoriten konnten nicht zum Senden vorbereitet werden. Lade die Seite neu und versuche es erneut.',
     savedWithFavourites:
@@ -1121,6 +1137,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca oder SLOOP {{identity}}',
@@ -1346,6 +1363,9 @@ export default {
     officialOpenBadgeLabel: 'Open-Firmware von M-VAVE, {{release}}',
     officialOpenBadgeTitle:
       'Die Open-Firmware von M-VAVE, {{release}}, eine Groovebox mit acht Spuren. Ein Sound, den du anklickst oder bearbeitest, geht an die Spur auf dem Notenkanal, wenn diese Spur DX7 spielt. DX7-Bänke ignoriert sie, und die Effektregler senden nichts, da sie diese als Änderungen an ihren Spuren verstehen würde.',
+    fmLabBadgeLabel: 'FM-Lab-Firmware, {{release}}',
+    fmLabBadgeTitle:
+      'Auf dem FM1 läuft FM Lab, {{release}}, ein DX7-Synthesizer. Ein Sound, den du anklickst oder bearbeitest, kommt dort als ungespeicherte Änderung an, und eine Bank ersetzt die User-Bank, auf der FM Lab gerade steht. Der Editor sendet weder Program Change noch Effektsteuerungen.',
     dx747BadgeLabel: 'DX747-Firmware, {{release}}',
     dx747BadgeTitle:
       'Auf dem FM1 läuft DX747, {{release}}: bis zu acht Parts, jeder auf einem eigenen Kanal. Ein Sound, den du anklickst oder bearbeitest, geht an den Part auf dem Notenkanal. Banken nimmt die Firmware nicht an, und der Editor sendet weder Program Change noch Effektregler.',
@@ -1454,6 +1474,8 @@ export default {
       '„{{name}}“ und alle enthaltenen Sounds löschen? Diese Aktion kann rückgängig gemacht werden.',
     sendTitle: 'Alle 32 Sounds senden und Zielbank am FM1 wählen',
     sentStatus: '„{{bank}}“ wurde gesendet. Wähle ihr Ziel am FM1.',
+    sentStatusFmLab:
+      '„{{bank}}“ wurde gesendet. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     notSent: 'Die Bank wurde nicht gesendet. Öffne das MIDI-Protokoll und versuche es erneut.',
     sendUnavailable:
       'Die Bank konnte nicht zum Senden vorbereitet werden. Lade die Seite neu und versuche es erneut.',
@@ -1566,8 +1588,12 @@ export default {
     eightBitPatch: '8-Bit-Preset',
     sentStatusWithInit:
       'Browser-Bank {{bank}} wurde gesendet, mit INIT VOICE anstelle ihres Virtual-Analog- oder 8-Bit-Presets. Wähle ihr Ziel am FM1.',
+    sentStatusWithInitFmLab:
+      'Browser-Bank {{bank}} wurde gesendet, mit INIT VOICE anstelle ihres Virtual-Analog- oder 8-Bit-Presets. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     sentStatusWithInit_other:
       'Browser-Bank {{bank}} wurde gesendet, mit INIT VOICE anstelle ihrer {{count, number}} Virtual-Analog- oder 8-Bit-Presets. Wähle ihr Ziel am FM1.',
+    sentStatusWithInitFmLab_other:
+      'Browser-Bank {{bank}} wurde gesendet, mit INIT VOICE anstelle ihrer {{count, number}} Virtual-Analog- oder 8-Bit-Presets. FM Lab hat sie in der User-Bank gespeichert, auf der es steht.',
     virtualAnalogInitNote:
       'Eine DX7-Bank hat keinen Platz für ein Virtual-Analog- oder 8-Bit-Preset, darum wird das dieser Bank als INIT VOICE gesendet.',
     virtualAnalogInitNote_other:

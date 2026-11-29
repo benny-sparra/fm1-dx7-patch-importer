@@ -139,6 +139,8 @@ function firmwareLogMessage(firmware: Fm1Firmware) {
       return `Firmware ${firmware.identity} is M-VAVE's Official Open, an eight-track groovebox. Patches go to the note channel's track once it says that track runs DX7, and no bank, Program Change, or effect controller is sent.`
     case 'dx747':
       return `The FM1 runs DX747 firmware ${firmware.identity}. Patches go to the part on the note channel, and nothing is sent to a channel no part has. No bank, Program Change, or effect controller is sent.`
+    case 'fm-lab':
+      return `The FM1 runs FM Lab firmware ${firmware.identity}. Patches go to its editor as unsaved edits, and a bank replaces the user bank it is on. No Program Change or effect controller is sent.`
     case 'felucca':
       return mayBeSloop(firmware)
         ? `The FM1 runs Felucca or SLOOP firmware ${firmware.identity}, a name both report, and either ignores DX7 patches, so the parameter changes sent to it have no effect.`
@@ -558,7 +560,14 @@ export function useMidi() {
         .enqueue(() => sendDx7Bank(selectedOutput, channel, voices))
         .then(() => {
           // The "Sending" entry already holds the full message, so this one does not repeat it.
-          appendLog(makeLogEntry('out', `Sent bank ${bank}. Choose its destination on the FM1.`))
+          appendLog(
+            makeLogEntry(
+              'out',
+              firmware.kind === 'fm-lab'
+                ? `Sent bank ${bank}. FM Lab saves it in the user bank it is on.`
+                : `Sent bank ${bank}. Choose its destination on the FM1.`,
+            ),
+          )
           return { ok: true } as const
         })
         .catch((caughtError) => {
@@ -687,15 +696,17 @@ export function useMidi() {
       const payload = makeDx7SingleVoicePayload(voice, channel)
       const message = makeYamahaSysexMessage(payload)
       appendLog(makeLogEntry('out', `Sending ${voice.name} to the FM1 edit buffer…`, message))
-      // Only M-VAVE's firmware reaches here. V16, which moved the effects out of the preset, offers
-      // Preset in its SAVE menu only when SAVE opens from a voice editing page
-      // (docs/hardware-runs/stock-v16-2026-10-23.md, step 5).
+      // V16, which moved the effects out of the preset, offers Preset in its SAVE menu only when
+      // SAVE opens from a voice editing page (docs/hardware-runs/stock-v16-2026-10-23.md, step 5).
+      // FM Lab keeps a received voice as an edit until SAVE (docs/fm-lab-research.md).
       const storeHint =
         firmware.kind === 'dx747'
           ? 'It is an unsaved edit of the part on that channel.'
-          : presetEffects
-            ? 'Hold SAVE on the FM1 to store it.'
-            : 'To store it, open SAVE on the FM1 from a voice editing page, such as OSC, and choose Preset.'
+          : firmware.kind === 'fm-lab'
+            ? 'It is an unsaved edit: press SAVE on the FM1 to keep it.'
+            : presetEffects
+              ? 'Hold SAVE on the FM1 to store it.'
+              : 'To store it, open SAVE on the FM1 from a voice editing page, such as OSC, and choose Preset.'
 
       return transferQueue
         .enqueue(() => sendDx7Voice(selectedOutput, channel, voice))

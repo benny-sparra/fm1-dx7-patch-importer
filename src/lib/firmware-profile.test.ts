@@ -420,6 +420,21 @@ describe('resolveFirmwareProfile', () => {
     })
   })
 
+  it('sends FM Lab banks and single-voice dumps, and nothing else', () => {
+    for (const identity of ['FM-1_970', 'FM-1_974', 'FM-1_979']) {
+      expect(resolveFirmwareProfile({ identity, kind: 'fm-lab' })).toEqual({
+        capabilities: { ...nothing, bankDumps: true, singleVoiceDumps: true },
+        effectControllerBase: 0,
+        family: 'fm-lab',
+        presetWriteTiming: presetsPageTiming,
+      })
+    }
+  })
+
+  it('sends FM Lab a bank whatever its port is called', () => {
+    expect(sendsBankTo({ identity: 'FM-1_974', kind: 'fm-lab' }, 'FM-1 MIDI 1')).toBe(true)
+  })
+
   it('sends a bank dump to every firmware but the SMK-37, DX747, and Official Open', () => {
     for (const firmware of [
       { kind: 'checking' },

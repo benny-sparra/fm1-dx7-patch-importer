@@ -234,6 +234,43 @@ describe('Fm1BankSelectionDialog', () => {
     }
   })
 
+  it('tells FM Lab to choose its user bank before sending, with no photo of another screen', () => {
+    const onSend = vi.fn()
+    render(renderDialog(true, { identity: 'FM-1_974', kind: 'fm-lab' }, false, onSend))
+
+    expect(
+      screen.getByRole('dialog', {
+        hidden: true,
+        name: 'Choose the user bank on your FM1 before sending',
+      }),
+    ).toBeTruthy()
+    expect(screen.getByText(/turn PRESETS to a patch in the user bank to replace/)).toBeTruthy()
+    expect(screen.getByText('FM Lab saves the 32 patches at once and shows RECEIVED.')).toBeTruthy()
+    expect(screen.queryByRole('img', { hidden: true })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Send to FM1' }))
+    expect(onSend).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives FM Lab’s steps in French', async () => {
+    await setLocale('fr')
+    try {
+      render(renderDialog(true, { identity: 'FM-1_974', kind: 'fm-lab' }))
+
+      expect(
+        screen.getByRole('dialog', {
+          hidden: true,
+          name: 'Choisissez la banque utilisateur sur votre FM1 avant l’envoi',
+        }),
+      ).toBeTruthy()
+      expect(
+        screen.getByText(/tournez PRESETS jusqu’à un son de la banque utilisateur/),
+      ).toBeTruthy()
+    } finally {
+      await setLocale('en-GB')
+    }
+  })
+
   it('offers DX747 no bank to send', () => {
     render(renderDialog(true, { identity: 'FM-1_8747747', kind: 'dx747' }))
 

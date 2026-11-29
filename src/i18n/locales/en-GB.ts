@@ -15,6 +15,11 @@ export default {
       'If your FM1 runs Baud Girl’s firmware, it asks “Replace Bank A?” instead, starting on bank A. Turn ALGORITHM to the destination bank, then turn SELECT to Replace and press SEL.',
     bankOfficialOpenTitle: 'M-VAVE’s Open firmware ignores DX7 banks, so none is sent',
     bankSmk37Title: 'The SMK-37 would save a bank over its presets, so none is sent',
+    bankFmLabTitle: 'Choose the user bank on your FM1 before sending',
+    bankFmLabStep1: 'On the FM1, turn PRESETS to a patch in the user bank to replace, U1 to U8.',
+    bankFmLabStep2:
+      'Send the bank. It replaces all 32 patches in that bank, or, from a factory patch, in the user bank you last saved to.',
+    bankFmLabStep3: 'FM Lab saves the 32 patches at once and shows RECEIVED.',
     bankDx747Title: 'DX747 takes no bank over MIDI, so none is sent',
     bankFeluccaNote: 'Felucca ignores DX7 banks, so sending this bank does not change its presets.',
     bankFeluccaOrSloopNote:
@@ -161,14 +166,23 @@ export default {
     leftOutNote_other:
       'A bank holds 32 patches, so only the first 32 favourites are sent. The last {{count, number}} stay here.',
     sent: 'Favourites was sent. Choose its destination on the FM1.',
+    sentFmLab: 'Favourites was sent. FM Lab saved it in the user bank it is on.',
     sentWithInit:
       'Favourites was sent, with INIT VOICE in the last slot. Choose its destination on the FM1.',
+    sentWithInitFmLab:
+      'Favourites was sent, with INIT VOICE in the last slot. FM Lab saved it in the user bank it is on.',
     sentWithInit_other:
       'Favourites was sent, with INIT VOICE in the last {{count, number}} slots. Choose its destination on the FM1.',
+    sentWithInitFmLab_other:
+      'Favourites was sent, with INIT VOICE in the last {{count, number}} slots. FM Lab saved it in the user bank it is on.',
     sentLeftOut:
       'The first 32 favourites were sent; the last one was left out. Choose their destination on the FM1.',
+    sentLeftOutFmLab:
+      'The first 32 favourites were sent; the last one was left out. FM Lab saved them in the user bank it is on.',
     sentLeftOut_other:
       'The first 32 favourites were sent; the last {{count, number}} were left out. Choose their destination on the FM1.',
+    sentLeftOutFmLab_other:
+      'The first 32 favourites were sent; the last {{count, number}} were left out. FM Lab saved them in the user bank it is on.',
     sendUnavailable: 'Favourites could not be prepared for sending. Reload the page and try again.',
     savedWithFavourites: 'Saved “{{patch}}” to the library, and to its copy in Favourites.',
     savedWithBanks: 'Saved “{{patch}}” to Favourites, and to the bank slots that held it.',
@@ -256,6 +270,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca or SLOOP {{identity}}',
@@ -314,6 +329,9 @@ export default {
     officialOpenBadgeLabel: 'M-VAVE Open firmware, {{release}}',
     officialOpenBadgeTitle:
       'M-VAVE’s Open firmware, {{release}}, an eight-track groovebox. A patch you click or edit goes to the track on the note channel when that track runs DX7. It ignores DX7 banks, and the effect controls send nothing, since it would take them as changes to its tracks.',
+    fmLabBadgeLabel: 'FM Lab firmware, {{release}}',
+    fmLabBadgeTitle:
+      'The FM1 runs FM Lab, {{release}}, a DX7 synth. A patch you click or edit reaches it as an unsaved edit, and a bank replaces the user bank it is on. The editor sends it no Program Change or effect controls.',
     dx747BadgeLabel: 'DX747 firmware, {{release}}',
     dx747BadgeTitle:
       'The FM1 runs DX747, {{release}}: up to eight parts, each on its own channel. A patch you click or edit goes to the part on the note channel. It takes no bank, and the editor sends no Program Change or effect controls.',
@@ -390,6 +408,7 @@ export default {
     deleteBankConfirm: 'Delete “{{name}}” and all of its patches? You can undo this action.',
     sendTitle: 'Send all 32 patches; choose the destination bank on the FM1',
     sentStatus: '“{{bank}}” was sent. Choose its destination on the FM1.',
+    sentStatusFmLab: '“{{bank}}” was sent. FM Lab saved it in the user bank it is on.',
     notSent: 'The bank was not sent. Open the MIDI log for details, then retry.',
     sendUnavailable: 'The bank could not be prepared for sending. Reload the page and try again.',
     importFailed: 'Import failed.',
@@ -463,8 +482,12 @@ export default {
     eightBitPatch: '8-Bit preset',
     sentStatusWithInit:
       'Browser bank {{bank}} was sent, with INIT VOICE in place of its Virtual Analogue or 8-Bit preset. Choose its destination on the FM1.',
+    sentStatusWithInitFmLab:
+      'Browser bank {{bank}} was sent, with INIT VOICE in place of its Virtual Analogue or 8-Bit preset. FM Lab saved it in the user bank it is on.',
     sentStatusWithInit_other:
       'Browser bank {{bank}} was sent, with INIT VOICE in place of its {{count, number}} Virtual Analogue or 8-Bit presets. Choose its destination on the FM1.',
+    sentStatusWithInitFmLab_other:
+      'Browser bank {{bank}} was sent, with INIT VOICE in place of its {{count, number}} Virtual Analogue or 8-Bit presets. FM Lab saved it in the user bank it is on.',
     virtualAnalogInitNote:
       'A DX7 bank has no place for a Virtual Analogue or 8-Bit preset, so this bank’s one is sent as INIT VOICE.',
     virtualAnalogInitNote_other:

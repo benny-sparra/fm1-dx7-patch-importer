@@ -17,6 +17,11 @@ export default {
       '如果你的 FM1 运行 Baud Girl 的固件，它会改为询问“Replace Bank A?”，并先停在音色库 A。转动 ALGORITHM 选择目标音色库，再将 SELECT 转到 Replace 并按 SEL。',
     bankOfficialOpenTitle: 'M-VAVE 的 Open 固件会忽略 DX7 音色库，因此不会发送',
     bankSmk37Title: 'SMK-37 会把音色库保存到自己的预设上，因此不会发送',
+    bankFmLabTitle: '发送前先在 FM1 上选择用户音色库',
+    bankFmLabStep1: '在 FM1 上转动 PRESETS，选到要替换的用户音色库（U1 至 U8）中的一个音色。',
+    bankFmLabStep2:
+      '发送音色库。它会替换该音色库中的全部 32 个音色；如果当前选的是出厂音色，则替换你最近一次保存到的用户音色库。',
+    bankFmLabStep3: 'FM Lab 会立即保存这 32 个音色，并显示 RECEIVED。',
     bankDx747Title: 'DX747 不通过 MIDI 接收音色库，因此不会发送',
     bankFeluccaNote: 'Felucca 会忽略 DX7 音色库，因此发送此音色库不会改变它的预设。',
     bankFeluccaOrSloopNote:
@@ -889,12 +894,21 @@ export default {
     leftOutNote_other:
       '一个音色库可容纳 32 个音色，因此只会发送前 32 个收藏，最后 {{count, number}} 个仍保留在这里。',
     sent: '已发送收藏。请在 FM1 上选择目标位置。',
+    sentFmLab: '已发送收藏。FM Lab 已将其保存到当前所在的用户音色库。',
     sentWithInit: '已发送收藏，最后 1 个位置为 INIT VOICE。请在 FM1 上选择目标位置。',
+    sentWithInitFmLab:
+      '已发送收藏，最后 1 个位置为 INIT VOICE。FM Lab 已将其保存到当前所在的用户音色库。',
     sentWithInit_other:
       '已发送收藏，最后 {{count, number}} 个位置为 INIT VOICE。请在 FM1 上选择目标位置。',
+    sentWithInitFmLab_other:
+      '已发送收藏，最后 {{count, number}} 个位置为 INIT VOICE。FM Lab 已将其保存到当前所在的用户音色库。',
     sentLeftOut: '已发送前 32 个收藏，最后 1 个未发送。请在 FM1 上选择目标位置。',
+    sentLeftOutFmLab:
+      '已发送前 32 个收藏，最后 1 个未发送。FM Lab 已将其保存到当前所在的用户音色库。',
     sentLeftOut_other:
       '已发送前 32 个收藏，最后 {{count, number}} 个未发送。请在 FM1 上选择目标位置。',
+    sentLeftOutFmLab_other:
+      '已发送前 32 个收藏，最后 {{count, number}} 个未发送。FM Lab 已将其保存到当前所在的用户音色库。',
     sendUnavailable: '无法准备发送收藏。请重新加载页面后重试。',
     savedWithFavourites: '已将“{{patch}}”保存到音色库，并同步到收藏中的副本。',
     savedWithBanks: '已将“{{patch}}”保存到收藏，并同步到包含它的音色库位置。',
@@ -982,6 +996,7 @@ export default {
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
+    firmwareFmLab: 'FM Lab {{identity}}',
     firmwareDx747: 'DX747 {{identity}}',
     firmwareFelucca: 'Felucca {{identity}}',
     firmwareFeluccaOrSloop: 'Felucca 或 SLOOP {{identity}}',
@@ -1203,6 +1218,9 @@ export default {
     officialOpenBadgeLabel: 'M-VAVE Open 固件，{{release}}',
     officialOpenBadgeTitle:
       'M-VAVE 的 Open 固件（{{release}}），一台八轨 groovebox。你点击或编辑的音色会发送到音符通道上的音轨，前提是该音轨使用 DX7。它会忽略 DX7 音色库，效果控制也不会发送任何内容，因为它会把这些当作对音轨的更改。',
+    fmLabBadgeLabel: 'FM Lab 固件，{{release}}',
+    fmLabBadgeTitle:
+      'FM1 运行的是 FM Lab（{{release}}），一款 DX7 合成器。你点击或编辑的音色会作为未保存的编辑发送给它，音色库会替换它当前所在的用户音色库。编辑器不会向它发送 Program Change 或效果控制。',
     dx747BadgeLabel: 'DX747 固件，{{release}}',
     dx747BadgeTitle:
       'FM1 运行的是 DX747（{{release}}）：最多八个声部，每个声部使用各自的通道。你点击或编辑的音色会发送到音符通道上的声部。它不接收音色库，编辑器也不会发送 Program Change 或效果控制。',
@@ -1301,6 +1319,7 @@ export default {
     deleteBankConfirm: '删除“{{name}}”及其中的所有声音？此操作可以撤销。',
     sendTitle: '发送全部 32 个音色，并在 FM1 上选择目标音色库',
     sentStatus: '已发送“{{bank}}”。请在 FM1 上选择目标位置。',
+    sentStatusFmLab: '已发送“{{bank}}”。FM Lab 已将其保存到当前所在的用户音色库。',
     notSent: '未发送音色库。请打开 MIDI 日志查看详情，然后重试。',
     sendUnavailable: '无法准备要发送的音色库。请重新加载页面后重试。',
     importFailed: '导入失败。',
@@ -1389,8 +1408,12 @@ export default {
     eightBitPatch: '8-Bit 预设',
     sentStatusWithInit:
       '已发送浏览器音色库 {{bank}}，其中的 Virtual Analog 或 8-Bit 预设以 INIT VOICE 代替。请在 FM1 上选择目标位置。',
+    sentStatusWithInitFmLab:
+      '已发送浏览器音色库 {{bank}}，其中的 Virtual Analog 或 8-Bit 预设以 INIT VOICE 代替。FM Lab 已将其保存到当前所在的用户音色库。',
     sentStatusWithInit_other:
       '已发送浏览器音色库 {{bank}}，其中的 {{count, number}} 个 Virtual Analog 或 8-Bit 预设以 INIT VOICE 代替。请在 FM1 上选择目标位置。',
+    sentStatusWithInitFmLab_other:
+      '已发送浏览器音色库 {{bank}}，其中的 {{count, number}} 个 Virtual Analog 或 8-Bit 预设以 INIT VOICE 代替。FM Lab 已将其保存到当前所在的用户音色库。',
     virtualAnalogInitNote:
       'DX7 音色库无法容纳 Virtual Analog 或 8-Bit 预设，因此此音色库中的该预设会以 INIT VOICE 发送。',
     virtualAnalogInitNote_other:

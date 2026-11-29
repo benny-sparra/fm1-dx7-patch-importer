@@ -230,6 +230,26 @@ describe('LibrarianPage Favourites', () => {
     ).toBeTruthy()
   })
 
+  it('says where FM Lab saved a short Favourites rather than asking for a destination', async () => {
+    const midi = makeLibrarianMidi({
+      firmware: { identity: 'FM-1_974', kind: 'fm-lab' },
+      hasMidiOutput: true,
+      sendBank: vi.fn<Midi['sendBank']>(async () => ({ ok: true }) as const),
+      sysexAvailable: true,
+    })
+    const user = renderPage(makeLibrary(makeWorkspace(3)), midi)
+    await user.click(screen.getByRole('button', { name: 'Favourites' }))
+
+    await sendBankThroughGuide(user, 'Choose the user bank on your FM1 before sending')
+
+    await waitFor(() => expect(midi.sendBank).toHaveBeenCalledOnce())
+    expect(
+      await screen.findByText(
+        'Favourites was sent, with INIT VOICE in the last 29 slots. FM Lab saved it in the user bank it is on.',
+      ),
+    ).toBeTruthy()
+  })
+
   it('says only the first 32 of a longer Favourites are sent', async () => {
     const midi = connectedMidi()
     const user = renderPage(makeLibrary(makeWorkspace(34)), midi)
