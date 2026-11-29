@@ -10,7 +10,8 @@ stays the source of truth, under "FM-1+VA replacement firmware". If the two disa
 wins: fix this file. When a hardware run maps a new byte, record it in the research first, then
 update the row here.
 
-Compiled 2026-11-03, covering releases up to `FM-1_101`.
+Compiled 2026-11-03, covering releases up to `FM-1_101`; emulator results on `FM-1_102` added
+2026-11-29.
 
 ## Sources
 
@@ -64,7 +65,8 @@ may hold a leftover, often `03`. Every editor that writes a record changes only 
 and only when the value changed, so unmapped bits survive.
 
 Abbreviations: **C1** Confirmed, seen once on hardware; **C** Confirmed more than once;
-**L** Likely (Device Manager modules or manual only); **?** unknown.
+**L** Likely (Device Manager modules or manual only); **E** Likely, checked in fm1-emu on
+`FM-1_102` (2026-11-29, `fm1-research.md`, "FM-1_102 checked in an emulator"); **?** unknown.
 
 ### Bytes every engine shares
 
@@ -93,29 +95,31 @@ Abbreviations: **C1** Confirmed, seen once on hardware; **C** Confirmed more tha
 
 Check byte 18 before reading these.
 
-| Byte | Virtual Analog                                            | 8-Bit                                       | FM preset (FM-1_092 filter)                       |
-| ---- | --------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
-| 19   | Waveform: Sine `01`, Saw `02`, Triangle `03`, Square `04` | Bass Wave (bits 0–3), Duty Sequence (4–7)   | Not read                                          |
-| 20   | Super 0–100                                               | Bass Arpeggio (0 Off, 1–31, 32 User)        | Not read                                          |
-| 21   | Detune 0–100                                              | Lead Wave, Duty Sequence                    | Not read                                          |
-| 22   | Drift 0–100                                               | Lead Arpeggio                               | Not read                                          |
-| 23   | Cutoff `80` \| 0–100                                      | Bass User Arpeggio (with 24, 25, 45, 46)    | Cutoff, same form (C1: `D0` = 5 kHz)              |
-| 24   | Resonance `80` \| 0–100                                   | Bass User Arpeggio                          | Presumably Resonance (**L**)                      |
-| 25   | Filter Envelope `80` \| 0–100                             | Bass User Arpeggio                          | Presumably Filter Envelope (**L**)                |
-| 26   | `80` \| Filter Type bits 0–1, Key Tracking bits 2–3       | Key bits 0–3, Accidentals bit 5, mark bit 6 | Bit 4 Filter On (C1), bit 7 mark; type bits **L** |
-| 45   | Sub `80` \| 0–100                                         | Bass User Arpeggio                          | Not read                                          |
-| 46   | Noise `80` \| 0–100                                       | Bass User Arpeggio                          | Not read                                          |
-| 47   | Filter Velocity `80` \| 0–100                             | Lead User Arpeggio (47–51)                  | Presumably Filter Velocity (**L**)                |
-| 48   | PWM `80` \| 0–100                                         | Lead User Arpeggio                          | Not read                                          |
-| 49   | Filter Shape `80` \| 0–100                                | Lead User Arpeggio                          | Presumably Shape (**L**)                          |
-| 50   | LFO to Cutoff `80` \| 0–100                               | Lead User Arpeggio                          | Presumably LFO to Cutoff (**L**)                  |
-| 51   | Filter Decay `80` \| 0–100                                | Lead User Arpeggio                          | Presumably Filter Decay (**L**)                   |
+| Byte | Virtual Analog                                            | 8-Bit                                       | FM preset (FM-1_092 filter)                         |
+| ---- | --------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------- |
+| 19   | Waveform: Sine `01`, Saw `02`, Triangle `03`, Square `04` | Bass Wave (bits 0–3), Duty Sequence (4–7)   | Not read                                            |
+| 20   | Super 0–100                                               | Bass Arpeggio (0 Off, 1–31, 32 User)        | Not read                                            |
+| 21   | Detune 0–100                                              | Lead Wave, Duty Sequence                    | Not read                                            |
+| 22   | Drift 0–100                                               | Lead Arpeggio                               | Not read                                            |
+| 23   | Cutoff `80` \| 0–100                                      | Bass User Arpeggio (with 24, 25, 45, 46)    | Cutoff, same form and scale (C1: `D0` = 5 kHz; E)   |
+| 24   | Resonance `80` \| 0–100                                   | Bass User Arpeggio                          | Resonance, same form (E)                            |
+| 25   | Filter Envelope `80` \| 0–100                             | Bass User Arpeggio                          | Filter Envelope, same form (E)                      |
+| 26   | `80` \| Filter Type bits 0–1, Key Tracking bits 2–3       | Key bits 0–3, Accidentals bit 5, mark bit 6 | As VA, plus bit 4 Filter On (C1); unmarked: Off (E) |
+| 45   | Sub `80` \| 0–100                                         | Bass User Arpeggio                          | Not read                                            |
+| 46   | Noise `80` \| 0–100                                       | Bass User Arpeggio                          | Not read                                            |
+| 47   | Filter Velocity `80` \| 0–100                             | Lead User Arpeggio (47–51)                  | Filter Velocity, same form (E)                      |
+| 48   | PWM `80` \| 0–100                                         | Lead User Arpeggio                          | Not read                                            |
+| 49   | Filter Shape `80` \| 0–100                                | Lead User Arpeggio                          | Filter Shape, same form (E)                         |
+| 50   | LFO to Cutoff `80` \| 0–100                               | Lead User Arpeggio                          | LFO to Cutoff, same form (E)                        |
+| 51   | Filter Decay `80` \| 0–100                                | Lead User Arpeggio                          | Filter Decay, same form (E)                         |
 
 Virtual Analog rows: C1 for every one, from the 2026-10-04 and 2026-10-07 maps
 ([`fm1-va-byte-map-2026-10-04.json`](hardware-runs/fm1-va-byte-map-2026-10-04.json),
 [`fm1-va-editor-map-2026-10-07.json`](hardware-runs/fm1-va-editor-map-2026-10-07.json)). 8-Bit
-fields: one field of each kind C1 on `FM-1_098`, the rest **L**
+fields: one field of each kind C1 on `FM-1_098`, every field E: the FM1's own EDIT screens showed
+what the editor reads for each, with every row given a varied value
 ([`fm1-va-8bit-fields-map-2026-10-16.json`](hardware-runs/fm1-va-8bit-fields-map-2026-10-16.json)).
+An FM preset's Filter has the Virtual Analog Filter's bytes and scales (E).
 A User Arpeggio is eight five-bit steps, least significant first across its five bytes, storing
 −12 to +18 as value + 12, with 31 meaning End.
 
@@ -202,16 +206,20 @@ the Envelope is Off **switches it On** (C1). Send them only while the editor's E
 Each line names the test that would settle it. Test IDs refer to
 [`fm1-va-096-tests.md`](fm1-va-096-tests.md).
 
-| Question                                                                                         | Blocks                                                               | Settled by                                            |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| An FM preset's own Filter: Type, Resonance, Envelope, Velocity, Key Tracking, Shape, Decay bytes | An FM-1+VA panel in the voice editor (Device Manager review, idea 1) | One probe map per row on an FM preset                 |
-| Does any of CC 70–78 move an FM preset's Filter or Envelope live?                                | Whether that panel can be live                                       | Short controller run on an FM preset                  |
-| What bit 7 of byte 26 means beyond "set"                                                         | Nothing yet; keep it as read                                         | Probe map                                             |
-| Is a single DX7 dump an unsaved edit on `FM-1_096` and later, not a store?                       | Sending an FM patch as one dump, not 155 parameter changes           | D1                                                    |
-| Does one DX7 parameter change reach an 8-Bit preset live?                                        | Live 8-Bit edits beyond Envelope and LFO                             | D2                                                    |
-| Does a write to the selected preset change what it plays at once, beyond the name?               | Live auditioning by writing                                          | A write that changes the sound of the selected preset |
-| Are the remaining 8-Bit fields where the Device Manager says?                                    | Moving them from **L** to Confirmed                                  | §4b, one field at a time                              |
-| Filter Shape's curve between 0, 50, and 100                                                      | Drawing it                                                           | Photographs at more values (V27)                      |
-| Preset write timing and read-all on `FM-1_101`                                                   | Nothing yet; timing is per release                                   | F1, M4, the write timing run                          |
-| The pattern format and a `7D 20` write over USB                                                  | Any sequencer feature                                                | Approval in `AGENTS.md`, then a USB write test        |
-| Whether Baud Girl publishes the firmware source                                                  | Would let many **L** rows be checked against code                    | Check baudgirl.com on each release                    |
+Answers marked E come from fm1-emu on `FM-1_102` (2026-11-29). They are **Likely**: each still
+needs the hardware test named beside it before production behaviour depends on it.
+
+| Question                                                                                         | Blocks                                                               | Emulator answer (E)                                                       | Settled on hardware by                                             |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| An FM preset's own Filter: Type, Resonance, Envelope, Velocity, Key Tracking, Shape, Decay bytes | An FM-1+VA panel in the voice editor (Device Manager review, idea 1) | The Virtual Analog Filter's bytes and scales, row for row                 | One probe map on an FM preset                                      |
+| Does any of CC 70–78 move an FM preset's Filter or Envelope live?                                | Whether that panel can be live                                       | Not the Filter: no controller reaches it. 70, 72, 73, 75 are the Envelope | Short controller run on an FM preset                               |
+| What bit 7 of byte 26 means beyond "set"                                                         | Nothing yet; keep it as read                                         | The mark for the byte's own fields: without it, Filter Off and LP12       | Probe map                                                          |
+| Is a single DX7 dump an unsaved edit on `FM-1_096` and later, not a store?                       | Sending an FM patch as one dump, not 155 parameter changes           | No: it stores over the selected preset                                    | D1                                                                 |
+| Does one DX7 parameter change reach an 8-Bit preset live?                                        | Live 8-Bit edits beyond Envelope and LFO                             | Yes: bass Level and Octave changed at once                                | D2                                                                 |
+| Does a write to the selected preset change what it plays at once, beyond the name?               | Live auditioning by writing                                          | Yes, the voice and the record                                             | A write that changes the sound of the selected preset              |
+| Are the remaining 8-Bit fields where the Device Manager says?                                    | Moving them from **L** to Confirmed                                  | Yes, every field the editor maps                                          | §4b, one field at a time                                           |
+| CC 58, Algorithm, new in `FM-1_102`                                                              | Sending Algorithm as a controller                                    | Sets byte 134                                                             | A controller run, then adding it to `makeFm1VaSoundControlMessage` |
+| Filter Shape's curve between 0, 50, and 100                                                      | Drawing it                                                           | —                                                                         | Photographs at more values (V27)                                   |
+| Preset write timing and read-all on `FM-1_101` and later                                         | Nothing yet; timing is per release                                   | Not testable: the emulator's flash takes no time                          | F1, M4, the write timing run                                       |
+| The pattern format and a `7D 20` write over USB                                                  | Any sequencer feature                                                | —                                                                         | Approval in `AGENTS.md`, then a USB write test                     |
+| Whether Baud Girl publishes the firmware source                                                  | Would let many **L** rows be checked against code                    | —                                                                         | Check baudgirl.com on each release                                 |
