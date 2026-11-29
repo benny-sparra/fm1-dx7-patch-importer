@@ -269,11 +269,15 @@ open everything an earlier release could have saved.
   all read it. Its test covers every family and every release threshold.
 - M-VAVE's Official Open is an eight-track groovebox, not a bank of DX7 presets
   (docs/fm1-research.md, "Official Open: released source"). It takes a Program Change on a DX7
-  track as replacing that track's voice with a built-in sound, and the FX channel's effect
-  controllers as the volume, pan, and modulation of the track on that channel, so its profile has
-  neither `programChanges` nor `effectControllers`: a slot click selects no program there, and the
-  effects send nothing. Every other family lists both from release 0, which counts for a firmware
-  not yet identified too. The badge, the firmware setting, and the bank instructions say so.
+  track as replacing that track's voice with voice _n_ of its 128-voice DX7 library, and on a 303
+  track as its Wave, and it takes Control Changes as edits to the track on that channel: at V15's
+  place (CC 0–23), CC 7 stores the track's level, CC 10 pans it, and CC 1 and 5 edit a 303's
+  sound; at V16's (CC 70–93), CC 91 stores the reverb send and CC 71, 72, 74, and 75 edit a 303's
+  or PSG's stored sound, marking the track EDITED (**Likely, from the emulator**, 2026-11-28;
+  "Official Open checked in an emulator"). So its profile has neither `programChanges` nor
+  `effectControllers`: a slot click selects no program there, and the effects send nothing. Every
+  other family lists both from release 0, which counts for a firmware not yet identified too. The
+  badge, the firmware setting, and the bank instructions say so.
   It drops any SysEx over 192 bytes, so a bank did nothing on the FM1, and its profile leaves out
   `bankDumps`: **Send to FM1** opens the title-only dialog saying it ignores banks.
 - SMK37 OPEN (M-VAVE's port of Official Open to the SMK-37, V01 read 2026-11-17,
@@ -398,7 +402,11 @@ open everything an earlier release could have saved.
   single-voice dump goes only on note channels 1–7 or 10, the channels of tracks 1–8, and only
   after command 0 has shown that channel's track running DX7, since a dump to another engine is
   dropped silently; it replaces the track's voice as an unsaved edit, so the notification says
-  to save the project on the FM1. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
+  to save the project on the FM1. That holds only while the FM1's track input channels and roles
+  are the defaults: a track's IN CH or ROLE changed on the FM1 moves the dump to another track,
+  several tracks, or none, and command 0's reply does not show it (**Likely, from the emulator**,
+  2026-11-28), so a dump reaches the track a channel names only while the defaults hold, as on
+  SMK37 OPEN. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
   `makeOfficialOpenInfoRequest` in `src/lib/official-open-transfer.ts`), reads the engines and
   changes nothing. Five more read commands are approved (2026-10-20, on V14): 1, begin an export,
   for kinds 1 (a track's DX7 voice, 156 bytes), 2 (a track's sound, 223), and 4 (a DX7 bank of the
@@ -412,9 +420,11 @@ open everything an earlier release could have saved.
   on M-VAVE's V15. The read and dump live in `src/lib/official-open-track-send.ts`, which
   `useMidi` imports the first time it sends there; they wait their turn in the transfer queue
   together, so a second click cannot land between them, and a read belongs to the ports it started
-  on. Each read takes a new token, because Official Open answers a request it has already seen with
-  the reply it kept. A channel with no track (8, 9, 11–16), a track on another engine, and an FM1
-  that does not answer send nothing and show an `InfoNotice` naming the track and how to fix it.
+  on. Each read takes a new token, because Official Open answers an exact repeat of the last
+  request on a port with the reply it kept, rather than running it again; an older request runs
+  again (**Likely, from the emulator**, 2026-11-28). A channel with no track (8, 9, 11–16), a
+  track on another engine, and an FM1 that does not answer send nothing and show an `InfoNotice`
+  naming the track and how to fix it.
   Official Open drops DX7 parameter changes, which its profile marks by leaving out
   `parameterChanges`, so the voice editor sends each edit as the whole voice: a gesture as one dump
   when it ends, a preset or randomise as one, so the FM1's undo steps match the editor's. Operator
