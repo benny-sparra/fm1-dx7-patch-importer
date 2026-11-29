@@ -143,7 +143,7 @@ describe('PatchEditorPage MIDI paths', () => {
     expect(screen.getByRole('button', { name: 'Show FM1 note' })).toBeTruthy()
   })
 
-  it('says on DX747 which part and layer the opening send reached', () => {
+  it('says on DX747 which part and layer the opening send reached, with the patch on it', () => {
     setup({
       channel: 8,
       firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
@@ -158,21 +158,18 @@ describe('PatchEditorPage MIDI paths', () => {
       },
     })
 
-    expect(
-      screen.getByText('On DX747 this goes to part 8, layer 2 of 2, on channel 8.'),
-    ).toBeTruthy()
+    expect(screen.getByText('Part 8, layer 2 of 2 (INIT)')).toBeTruthy()
   })
 
-  it('says on DX747 that no part has the note channel when the opening send found none', () => {
+  it('leaves saying that no part has the note channel to the header on DX747', () => {
     setup({
       channel: 6,
       firmware: { identity: 'FM-1_8747747', kind: 'dx747' },
       trackDelivery: { announce: true, delivery: { channel: 6, type: 'no-part' } },
     })
 
-    expect(
-      screen.getByText(/^No DX747 part has channel 6, so this patch does not reach/),
-    ).toBeTruthy()
+    expect(screen.queryByText(/channel 6/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show FM1 note' })).toBeNull()
   })
 
   it('says which part the patch reaches on DX747 in German', async () => {

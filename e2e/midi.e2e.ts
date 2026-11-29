@@ -833,7 +833,7 @@ test.describe('with an FM-1 on DX747', () => {
     page,
   }) => {
     await connectOnChannel(page, 3)
-    await expect(page.getByText('Patches go to part 3 on channel 3.')).toBeVisible()
+    await expect(page.getByText('Part 3 (PIANO 1)')).toBeVisible()
 
     // HELLO, STATE_CRC, then the image: begin kind 5, six chunks, and cancel.
     const reads = (await sentMidi(page)).filter(isPartRead)
@@ -868,8 +868,7 @@ test.describe('with an FM-1 on DX747', () => {
 
   test('sends no dump to a channel no part has, and says how to fix it', async ({ page }) => {
     await connectOnChannel(page, 6)
-    const notice =
-      'No DX747 part has note channel 6, so patches are not sent. Choose a part’s channel as the note channel in MIDI settings, or give a part channel 6 on the FM1.'
+    const notice = 'No part on channel 6'
     await expect(page.getByText(notice)).toBeVisible()
     await clearSentMidi(page)
 

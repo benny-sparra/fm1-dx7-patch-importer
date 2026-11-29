@@ -1,42 +1,39 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import '@/i18n/dx747'
+import { dx747PartText } from '@/components/midi/dx747-part-text'
 import { InfoNotice } from '@/components/ui/info-notice'
 import { useToast } from '@/components/ui/toast'
 import { useDx747PartState } from '@/hooks/use-dx747-part-state'
-import type { Dx747PartOnChannel } from '@/lib/dx747-state'
 import { cn } from '@/lib/utils'
 
 type Dx747PartStatusProps = {
+  /**
+   * The help button for `text`, which the eager page renders as a `HelpPopover`: importing it here
+   * made Rolldown split the help popover out of the entry, 722 B, as `rack-panel` once did.
+   */
+  help: (label: string, text: string) => ReactNode
   midi: Parameters<typeof useDx747PartState>[0]
 }
 
 /**
- * Which DX747 part the note channel reaches, under the header: one short line naming the part and,
- * for a layered part, the framed layer a patch replaces, or a notice that no part has the channel,
- * so a patch is not sent. A patch sent from a slot is confirmed in a notification naming its part.
+ * Which DX747 part the note channel reaches, under the header: one short line naming the part, for
+ * a layered part the framed layer a patch replaces, and the voice it plays, or one short notice that
+ * no part has the channel, so a patch is not sent, each with its explanation behind a help button.
+ * The editor leaves the no-part notice to this, so it shows in one place. A patch sent from a slot is confirmed in a notification naming its part.
  * The live region stays mounted so the notice is announced.
  */
-export function Dx747PartStatus({ midi }: Dx747PartStatusProps) {
+export function Dx747PartStatus({ help, midi }: Dx747PartStatusProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const { channel, trackDelivery } = midi
   const part = useDx747PartState(midi)
 
-  const partText = (target: Dx747PartOnChannel) =>
-    target.layers > 1
-      ? t('dx747Parts.partLayer', { ...target, channel })
-      : t('dx747Parts.part', { ...target, channel })
-
   useEffect(() => {
     if (trackDelivery?.announce && trackDelivery.delivery.type === 'sent-to-part') {
       const { name, part: target } = trackDelivery.delivery
-      toast.success(
-        target.layers > 1
-          ? t('dx747Parts.sentLayer', { ...target, name })
-          : t('dx747Parts.sent', { ...target, name }),
-      )
+      toast.success(dx747PartText(t, 'sent', target, name))
     }
   }, [t, toast, trackDelivery])
 
@@ -53,11 +50,19 @@ export function Dx747PartStatus({ midi }: Dx747PartStatusProps) {
       <div className="empty:hidden" role="status">
         {noPart ? (
           <InfoNotice>
-            <p>{t('dx747Parts.noPart', { channel })}</p>
+            <p className="flex items-center gap-1">
+              <span>{t('dx747Parts.noPart', { channel })}</span>
+              {help(t('dx747Parts.helpLabel'), t('dx747Parts.noPartHelp', { channel }))}
+            </p>
           </InfoNotice>
         ) : null}
       </div>
-      {part ? <p className="text-sm text-muted-foreground">{partText(part)}</p> : null}
+      {part ? (
+        <p className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span>{dx747PartText(t, 'line', part, part.voiceName)}</span>
+          {help(t('dx747Parts.helpLabel'), t('dx747Parts.partHelp', { channel }))}
+        </p>
+      ) : null}
     </div>
   )
 }

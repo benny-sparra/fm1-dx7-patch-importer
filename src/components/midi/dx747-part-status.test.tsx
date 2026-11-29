@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Dx747PartStatus } from '@/components/midi/dx747-part-status'
+import { HelpPopover } from '@/components/ui/help-popover'
 import { ToastProvider } from '@/components/ui/toast'
 import { setLocale } from '@/i18n'
 import { MidiLogStore } from '@/lib/midi-log-store'
@@ -40,16 +41,19 @@ function makeMidi(channel: number, dx747Image: readonly number[] | null = image)
   return { midi, ports }
 }
 
+// As the page renders it.
+const help = (label: string, text: string) => <HelpPopover label={label} text={text} />
+
 function renderStatus(midi: Midi) {
   const view = render(
     <ToastProvider>
-      <Dx747PartStatus midi={midi} />
+      <Dx747PartStatus help={help} midi={midi} />
     </ToastProvider>,
   )
   const rerender = (next: Midi) =>
     view.rerender(
       <ToastProvider>
-        <Dx747PartStatus midi={next} />
+        <Dx747PartStatus help={help} midi={next} />
       </ToastProvider>,
     )
   return { ...view, rerender }
@@ -65,47 +69,41 @@ describe('Dx747PartStatus', () => {
     const { midi } = makeMidi(3)
     renderStatus(midi)
 
-    expect(await screen.findByText('Patches go to part 3 on channel 3.')).toBeTruthy()
+    expect(await screen.findByText('Part 3 (PIANO 1)')).toBeTruthy()
   })
 
   it('names the framed layer of a layered part', async () => {
     const { midi } = makeMidi(8)
     renderStatus(midi)
 
-    expect(
-      await screen.findByText('Patches go to part 8, layer 2 of 2, on channel 8.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Part 8, layer 2 of 2 (PIANO 1)')).toBeTruthy()
   })
 
-  it('says, in its live region, that no part has the note channel and how to fix it', async () => {
+  it('says, in its live region, that no part has the note channel, with the fix behind its help', async () => {
     const { midi } = makeMidi(6)
     renderStatus(midi)
 
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(
-        'No DX747 part has note channel 6, so patches are not sent. Choose a part’s channel as the note channel in MIDI settings, or give a part channel 6 on the FM1.',
-      ),
-    )
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('No part on channel 6'))
+    // The explanation and the fix are behind its help button.
+    expect(screen.getByRole('button', { name: 'Help: DX747 parts' })).toBeTruthy()
   })
 
   it('reads again when the note channel changes, checking only the CRC', async () => {
     const { midi, ports } = makeMidi(3)
     const view = renderStatus(midi)
-    await screen.findByText('Patches go to part 3 on channel 3.')
+    await screen.findByText('Part 3 (PIANO 1)')
     ports.output.send.mockClear()
 
     view.rerender({ ...midi, channel: 8 })
 
-    expect(
-      await screen.findByText('Patches go to part 8, layer 2 of 2, on channel 8.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Part 8, layer 2 of 2 (PIANO 1)')).toBeTruthy()
     expect(reads(ports)).toEqual([24])
   })
 
   it('reads again when the tab becomes visible, and not while it stays hidden', async () => {
     const { midi, ports } = makeMidi(3)
     renderStatus(midi)
-    await screen.findByText('Patches go to part 3 on channel 3.')
+    await screen.findByText('Part 3 (PIANO 1)')
     ports.output.send.mockClear()
 
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
@@ -121,7 +119,7 @@ describe('Dx747PartStatus', () => {
   it('reads again after a send, and confirms the part it reached in a notification', async () => {
     const { midi, ports } = makeMidi(8)
     const view = renderStatus(midi)
-    await screen.findByText('Patches go to part 8, layer 2 of 2, on channel 8.')
+    await screen.findByText('Part 8, layer 2 of 2 (PIANO 1)')
     ports.output.send.mockClear()
 
     view.rerender({
@@ -156,7 +154,7 @@ describe('Dx747PartStatus', () => {
       },
     })
 
-    await screen.findByText('Patches go to part 3 on channel 3.')
+    await screen.findByText('Part 3 (PIANO 1)')
     expect(screen.queryByText(/Sent “E.PIANO 1”/)).toBeNull()
   })
 
@@ -172,7 +170,7 @@ describe('Dx747PartStatus', () => {
         ...midi,
         trackDelivery: { announce: true, delivery: { channel: 6, type: 'no-part' } },
       })
-      expect(screen.getByRole('status').textContent).toMatch(/^No DX747 part has note channel 6/)
+      expect(screen.getByRole('status').textContent).toBe('No part on channel 6')
     } finally {
       vi.useRealTimers()
     }
@@ -181,10 +179,10 @@ describe('Dx747PartStatus', () => {
   it('forgets the part when the output goes away, and stops listening when unmounted', async () => {
     const { midi, ports } = makeMidi(3)
     const view = renderStatus(midi)
-    await screen.findByText('Patches go to part 3 on channel 3.')
+    await screen.findByText('Part 3 (PIANO 1)')
 
     view.rerender({ ...midi, selectedOutputId: '' })
-    expect(screen.queryByText('Patches go to part 3 on channel 3.')).toBeNull()
+    expect(screen.queryByText('Part 3 (PIANO 1)')).toBeNull()
 
     view.unmount()
     expect(ports.input.addListener.mock.calls.length).toBe(
@@ -216,8 +214,6 @@ describe('Dx747PartStatus', () => {
     const { midi } = makeMidi(8)
     renderStatus(midi)
 
-    expect(
-      await screen.findByText('Патчі потрапляють на партію 8, шар 2 з 2, на каналі 8.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Партія 8, шар 2 з 2 (PIANO 1)')).toBeTruthy()
   })
 })

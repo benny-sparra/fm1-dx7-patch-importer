@@ -39,6 +39,7 @@ import { degauss } from '@/lib/degauss'
 import { resolveFirmwareProfile } from '@/lib/firmware-profile'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { Fm1ColorwayPicker } from '@/components/ui/fm1-colorway-picker'
+import { HelpPopover } from '@/components/ui/help-popover'
 
 // Development builds alone load the preset probe. Importing it statically gave the entry a path
 // to the preset read, so the bundler kept that code in the entry once the FM-1+VA import dialog
@@ -74,6 +75,11 @@ const Dx747PartStatus = lazy(() =>
     default: module.Dx747PartStatus,
   })),
 )
+
+// The DX747 part status's help button, rendered here because the page already holds HelpPopover.
+function dx747Help(label: string, text: string) {
+  return <HelpPopover label={label} text={text} />
+}
 
 // The intro marks the words that open the bank sources as <link>…</link>, so each language puts
 // the link where its own sentence needs it.
@@ -318,7 +324,7 @@ export function RootLayout({ children, compact = false, midi }: RootLayoutProps)
           {resolveFirmwareProfile(midi.firmware).capabilities.partStateRead ? (
             <ErrorBoundary>
               <Suspense fallback={null}>
-                <Dx747PartStatus midi={midi} />
+                <Dx747PartStatus help={dx747Help} midi={midi} />
               </Suspense>
             </ErrorBoundary>
           ) : null}

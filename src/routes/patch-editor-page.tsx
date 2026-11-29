@@ -20,6 +20,7 @@ import { KnobChoicesPanel } from '@/components/editor/knob-choices-panel'
 import { OperatorTable } from '@/components/editor/operator-table'
 import { PatchEditorHeader } from '@/components/editor/patch-editor-header'
 import { UnsavedEditorDialog } from '@/components/editor/unsaved-editor-dialog'
+import { dx747PartText } from '@/components/midi/dx747-part-text'
 import { MidiSysexWarning } from '@/components/midi/midi-sysex-warning'
 import { InfoNotice } from '@/components/ui/info-notice'
 import {
@@ -223,17 +224,16 @@ export function PatchEditorPage({
   const distortionType = parameters[FM1_VA_DISTORTION_TYPE_INDEX]
   const firmwareCapabilities = resolveFirmwareProfile(midi.firmware).capabilities
   // DX747 puts the patch on the part on the note channel, which the send that opened the editor
-  // read (docs/dx747-parts-plan.md); until it says, or when it could not read, the general note.
+  // read (docs/dx747-parts-plan.md): the part, its layer, and the patch now on it, or, until it
+  // says or when it could not read, the general note. No part says so in the header's part status
+  // alone (`Dx747PartStatus`), so the message never shows in two places.
   const dx747Notice = () => {
     const { channel, trackDelivery } = midi
     const delivery = trackDelivery?.delivery
     if (delivery && 'channel' in delivery && delivery.channel === channel) {
-      if (delivery.type === 'no-part') return t('editor.dx747NoPartNotice', { channel })
+      if (delivery.type === 'no-part') return null
       if (delivery.type === 'sent-to-part') {
-        const { layer, layers, part } = delivery.part
-        return layers > 1
-          ? t('editor.dx747LayerNotice', { channel, layer, layers, part })
-          : t('editor.dx747PartNotice', { channel, part })
+        return dx747PartText(t, 'line', delivery.part, delivery.name)
       }
     }
     return t('editor.dx747Notice', { channel })

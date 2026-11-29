@@ -1193,11 +1193,6 @@ export default {
       'Auf V16 geht dieser Sound an die am FM1 gewählte Voice. Änderungen erklingen nur auf Kanal 1 oder All live; zum Hören wähle die Voice auf Kanal {{channel}}.',
     dx747Notice:
       'Auf DX747 geht dieser Sound an den Part auf Kanal {{channel}}. Hat kein Part diesen Kanal, passiert nichts.',
-    dx747PartNotice: 'Auf DX747 geht dieser Sound an Part {{part}} auf Kanal {{channel}}.',
-    dx747LayerNotice:
-      'Auf DX747 geht dieser Sound an Part {{part}}, Layer {{layer}} von {{layers}}, auf Kanal {{channel}}.',
-    dx747NoPartNotice:
-      'Kein DX747-Part hat Kanal {{channel}}, deshalb erreicht dieser Sound das FM1 nicht. Wähle den Kanal eines Parts als Notenkanal, oder gib einem Part auf dem FM1 Kanal {{channel}}.',
     effectsSharedNotice:
       'Auf V16 teilen sich alle acht Voices die Effekte des FM1; sie gehören nicht zu diesem Sound. Kehre zur Bibliothek zurück und öffne Effekte, um sie zu ändern oder abzurufen. Drücke am FM1 SAVE und wähle Globe, um sie zu behalten.',
     back: 'Zurück zu den Bänken',
@@ -1692,11 +1687,14 @@ export default {
     },
   },
   dx747Parts: {
-    part: 'Sounds gehen an Part {{part}} auf Kanal {{channel}}.',
-    partLayer:
-      'Sounds gehen an Part {{part}}, Layer {{layer}} von {{layers}}, auf Kanal {{channel}}.',
-    noPart:
+    line: 'Part {{part}} ({{name}})',
+    lineLayer: 'Part {{part}}, Layer {{layer}} von {{layers}} ({{name}})',
+    partHelp:
+      'Ein Sound, den du anklickst oder öffnest, geht an diesen Part auf Notenkanal {{channel}}, als ungespeicherte Änderung. Bei einem Part mit mehreren Layern ersetzt er den Layer, der auf dem FM1 gewählt ist; wähle dort einen anderen, um an ihn zu senden.',
+    noPart: 'Kein Part auf Kanal {{channel}}',
+    noPartHelp:
       'Kein DX747-Part hat den Notenkanal {{channel}}, deshalb werden keine Sounds gesendet. Wähle in den MIDI-Einstellungen den Kanal eines Parts als Notenkanal, oder gib einem Part auf dem FM1 Kanal {{channel}}.',
+    helpLabel: 'DX747-Parts',
     sent: '„{{name}}“ an Part {{part}} gesendet.',
     sentLayer: '„{{name}}“ an Part {{part}}, Layer {{layer}} von {{layers}}, gesendet.',
   },
