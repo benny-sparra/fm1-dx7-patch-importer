@@ -23,9 +23,14 @@ const identityNameLength = 27
  * M-VAVE numbers its own releases up to V19, and FM-1+VA's run from FM-1_020. Felucca names release
  * X.Y FM-1_9XY, one digit each, and a development build FM-1_900, so the 900s are Felucca's. SLOOP,
  * a firmware built on Felucca, reports FM-1_900 on every release, so that name may be either.
+ * Community firmwares number themselves in the 700s, such as PERF-1's FM-1_700, FMER's FM-1_736,
+ * and Hungry Travis's FM-1_797, so those are nobody's in particular: FM-1+VA's releases are far
+ * below them (FM-1_102 in November 2026), and taking them for FM-1+VA would offer its preset
+ * read, write, and sound controls to a firmware that has none.
  */
 const lastMvaveVersion = 19
 const lastFm1VaVersion = 899
+const communityVersions = { first: 700, last: 799 }
 const feluccaOrSloopIdentity = 'FM-1_900'
 
 /**
@@ -151,7 +156,7 @@ const donnerIdentity = 'POCKET FM_015'
 /**
  * The firmware an identity names. Only an FM1 name numbered as M-VAVE's own releases counts as
  * M-VAVE's firmware, only one numbered as FM-1+VA's counts as FM-1+VA, releases after the tested
- * one included, and only one in the 900s counts as Felucca, SLOOP included. DX747's one name counts as DX747, Official Open's
+ * one included but not the 700s community firmwares use, and only one in the 900s counts as Felucca, SLOOP included. DX747's one name counts as DX747, Official Open's
  * forms of name, its SMK-37 port's included, count as Official Open, the SMK-37's stock releases as the SMK-37, and Donner's POCKET FM_015 as
  * M-VAVE's. Any other
  * name is unidentified, so the editor assumes no firmware's behaviour.
@@ -165,6 +170,9 @@ export function classifyFm1Firmware(identity: string): Fm1Firmware {
   if (!match) return { identity, kind: 'unidentified' }
   const version = Number(match[1])
   if (version <= lastMvaveVersion) return { identity, kind: 'mvave' }
+  if (version >= communityVersions.first && version <= communityVersions.last) {
+    return { identity, kind: 'unidentified' }
+  }
   return { identity, kind: version <= lastFm1VaVersion ? 'fm1-va' : 'felucca' }
 }
 

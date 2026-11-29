@@ -104,7 +104,15 @@ describe('classifyFm1Firmware', () => {
   it('counts FM-1_020 to FM-1_899 as FM-1+VA, including releases after the tested one', () => {
     expect(classifyFm1Firmware('FM-1_020')).toEqual({ identity: 'FM-1_020', kind: 'fm1-va' })
     expect(classifyFm1Firmware('FM-1_120')).toEqual({ identity: 'FM-1_120', kind: 'fm1-va' })
+    expect(classifyFm1Firmware('FM-1_699')).toEqual({ identity: 'FM-1_699', kind: 'fm1-va' })
+    expect(classifyFm1Firmware('FM-1_800')).toEqual({ identity: 'FM-1_800', kind: 'fm1-va' })
     expect(classifyFm1Firmware('FM-1_899')).toEqual({ identity: 'FM-1_899', kind: 'fm1-va' })
+  })
+
+  it('leaves the 700s, where community firmwares such as PERF-1 and FMER number themselves, unidentified', () => {
+    for (const identity of ['FM-1_700', 'FM-1_736', 'FM-1_797', 'FM-1_799']) {
+      expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'unidentified' })
+    }
   })
 
   it('counts FM-1_900 to FM-1_999 as Felucca rather than FM-1+VA', () => {
