@@ -987,6 +987,37 @@ FM1:
 - Still to do on hardware: the identity, read-all, and write-back tests (F1, M4) and the preset
   write timing on `FM-1_101`.
 
+### FM-1_102 checked in an emulator (2026-11-29)
+
+Baud Girl's `FM-1+VA-102.fwsc` (release `FM-1_102`, 2026-10-19; SHA-256 `7b169a69…5c348`, as her
+install page lists it), unchanged, run in [fm1-emu](https://github.com/joakimeriksson/fm1-emu)
+(MIT; commit `3e94cf0` of 2026-11-28), set up as under "Voices checked in an emulator" below. The
+emulator's flash was first given the user's own backup of 2026-11-06 (`FM-1_098`, 128 preset
+writes over USB); all 128 read back with `7D 10` byte for byte, VA at 003, 007, 031, and 113–128,
+8-Bit at 097–112. Nothing was sent to an FM1. Every result is **Likely**, checked in an emulator;
+hardware that disagrees wins.
+
+| Question                                                                          | What the emulator did                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is a DX7 single-voice dump an unsaved edit on `FM-1_096` and later? (D1)          | **No: it stores.** A dump on channel 1 with preset 001 selected wrote flash (17 erases and programs), `7D 10` then read the dump's voice as preset 001 with its record unchanged, and it was still there after a restart. So sending a patch as 155 parameter changes, as the editor does, stays right.                                                                                                                                                                   |
+| Do DX7 parameter changes store?                                                   | No. Algorithm and a name character changed the edit buffer (`0x01C10070`, 155 bytes; a packed copy at `0x01C00C55`) with no flash write, and `7D 10` still read the stored preset.                                                                                                                                                                                                                                                                                        |
+| Does a `7D 04` write to the selected preset change what it plays? (live audition) | **Yes, voice and record.** The write replaced the whole edit buffer at once; a note then sounded as the same voice stored and restarted does (harmonic spectra within 0.05 of each other, out of 2), though about 10% quieter, which was not explained. A record with Preset Level 0 (byte 2 `E3`) silenced the next note at once. A write to a preset not selected left the edit buffer alone.                                                                           |
+| Does one DX7 parameter change reach an 8-Bit preset live? (D2)                    | **Yes.** With 097 (NES ROCK) selected by Program Change, parameter 61 (the bass part's Level) set to 0 silenced a bass note (RMS 1782 → 0), while parameter 124 (the lead's Level) left it sounding; parameter 13 (the bass Octave) moved it by octaves (87, 172, 345 Hz for 2, 3, 4). Repeat runs were identical, so the differences are the messages'.                                                                                                                  |
+| Where are an FM preset's own Filter settings?                                     | **In the Virtual Analog bytes, with the same scales.** A record written to 001 with each byte marked showed on EDIT → Filter as: 23 Cutoff (`A5`: 37 → 258 Hz, the VA table's step), 24 Resonance (61), 25 Envelope (13), 26 `99` On, Type 1 = LP24, Key Tracking 2 = 67, 47 Velocity (29), 49 Shape (71), 50 LFO to Cutoff (43), 51 Decay (57). The rows' order there is Filter, Type, Cutoff, Resonance, Envelope, Decay, Shape, Velocity, Key Tracking, LFO to Cutoff. |
+| What does bit 7 of byte 26 do on an FM preset?                                    | It is the mark for that byte's own fields. `19` (On, LP24, Key Tracking 67, no mark) showed Filter Off and Type LP12; Cutoff, Resonance, and Envelope, marked in their own bytes, still showed.                                                                                                                                                                                                                                                                           |
+| Does any controller reach an FM preset's Filter?                                  | No. On 001 with the Filter page open, CC 31, 52, and 57 (VA filter Type, Envelope, LFO to Cutoff) changed neither the voice nor the page. On an FM preset CC 74 scaled the modulators' output levels (algorithm 16: OP2–OP6, not OP1), 71 set Feedback (100 → 6), 76–78 LFO Speed, Pitch Mod Depth, Delay (100 → 78), and 70, 72, 73, 75 changed no voice byte (they are the record's Envelope).                                                                          |
+| CC 58                                                                             | **New in `FM-1_102`'s manual: Algorithm on an FM preset**, heard from the next note. CC 58 = 127 set edit-buffer byte 134 to 31 (algorithm 32), in equal bands of four (0–3 gave 1, 4–7 gave 2, 124–127 gave 32). `fm1VaSoundSettings` lists it, and `useFm1VaSoundControl` sends it only while the profile's `algorithmControl` allows (from `FM-1_102`).                                                                                                                |
+| Are the 8-Bit fields where the Device Manager says?                               | **Yes, every one the editor maps.** NES ROCK, and then NES ROCK with every row given a varied value through `fm1-va-eight-bit-editor.ts`'s own writers and stored with `7D 04`, were opened on the FM1's EDIT screens: the top list, Bass, Lead, all twelve drums (seven fields each), both User Arpeggios, LFO, Envelope, and, with the Key Off, both Arpeggio rows. Every value matched what the editor reads, names and signed offsets included.                       |
+| How close can `7D 04` writes be?                                                  | Not answered. Eight writes back to back all landed, but the emulator completes a flash erase or program at once, so this says nothing about an FM1's timing or the crackling FM-1+VA's own page waits for.                                                                                                                                                                                                                                                                |
+
+The 8-Bit field check moves those rows of `fm1-va-editing-reference.md` from **L** to Likely,
+checked in an emulator. The 8-Bit EDIT screen has no Drums Level row; record byte 2 stays as the
+hardware run on `FM-1_097` found it. A real FM1 starts with its stored Globe settings, which the
+emulator's flash lacks; none of the results above depends on them.
+
+**On the FM1's panel,** SEL is the button fm1-emu labels SCL (CC 103 in FM-1+VA's controller
+table). A press in `FM1_BENCH_KEYS` stays down until its `^` release.
+
 ### Felucca replacement firmware
 
 Site, source, installer, editor, and recovery tool:
@@ -3018,6 +3049,100 @@ check and drops an effect. The Effects view offers the reordering through the pr
 ([`hardware-runs/stock-v16-effect-order-2026-11-01.md`](hardware-runs/stock-v16-effect-order-2026-11-01.md)).
 The order is not part of an FX preset. Nothing here is the OTA or loader path: object 4 is the
 settings block, and objects 5 and 8, `0x30`, and the loader stay **Dangerous / excluded**.
+
+#### Voices checked in an emulator (2026-11-28)
+
+The Voice findings above were run on M-VAVE's stock V16 firmware, unchanged, in Joakim Eriksson's
+[fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT; commit of 2026-11-28 on `master`),
+booted from `FM-1_016.fwsc` (SHA-1 `0e65a328…9b2936`). It emulates both cores, the front panel,
+the MIDI IN jack, and the USB controller with a host, so messages went in as a computer would send
+them over USB-MIDI or through the TRS jack, and the eight Voice records (`0x01C3508E`) and the
+selected Voice (`0x01C33EEB`) were read from RAM after each run. Nothing was sent to an FM1.
+
+**What this adds.** The emulator runs the firmware itself, so these results are stronger than the
+static reading, but an emulator can differ from the chip (its own README marks parts not checked on
+a real FM1). They stay **Likely**, now checked in an emulator. A result that hardware contradicts
+goes with the hardware.
+
+**The Voice record, settled.** Each 12-byte record is: preset, channel (0 = All), level, pan, On/Off,
+bend up, bend down, glide on, glide time, then three bytes for Fine Tune and the rest, all 0 at
+start-up. On an emulator with an empty settings area (no stored Globe block) the defaults are Voice
+1 On on All, Voice 2 Off on All, and Voices 3–8 Off on channels 3–8, each playing the preset with
+its own number less one. Effect Ch is 2 (block byte 6 reads 1). That is what fm1-emu's README means
+by the stock firmware "listening on channel 2": the effect channel, not a Voice. A real FM1 starts
+from its stored Globe block instead.
+
+| Test                                                                                                                                                                                                              | Result                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Program Change on channel 1, and on channel 5                                                                                                                                                                     | Voice 1 (on All) took both; no other Voice changed.                                                                                                                                     |
+| `F0 22 24 36 01 05 32 F7`                                                                                                                                                                                         | Voice 2 became On with preset byte 5 (006) and level 50, keeping its channel; Voice 1's level became 50 (100 − 50). As the reading said.                                                |
+| Object 4 read (`0x23`)                                                                                                                                                                                            | 184 bytes: the 8-byte request prefix (object, offset, length) echoed, then the 176-byte block.                                                                                          |
+| Object 4 write (`0x22`) of one byte each: channel, bend up, glide time, glide on                                                                                                                                  | Each answered status 0 and changed that byte of the **selected** Voice's record (Voice 1) alone.                                                                                        |
+| Object 4 write of octave or Effect Ch                                                                                                                                                                             | Status 0; no Voice record changed.                                                                                                                                                      |
+| Object 4 write of the preset (byte 2), alone or with the channel                                                                                                                                                  | Refused (status 1, nothing applied), for every new value tried; writing the same preset back answered 0. The reading had the preset among the writable fields: **Needs hardware test**. |
+| Object 4 channel write with Voice 3's page open on the FM1 (Globe, KNOB3)                                                                                                                                         | Still Voice 1. Opening a Voice's page edits that Voice but does not select it, so a write follows the selected Voice, not the page shown.                                               |
+| Every CC 0–119 at 0, 64, and 127 on all 16 channels; CC 120–127 on channels 1–2; NRPN and RPN on channels 1–2 (CC 99/98 and 101/100, every MSB, nine LSBs, CC 6 and 38)                                           | No Voice record and no selected Voice changed.                                                                                                                                          |
+| `F0 22 24 xx` for every `xx` but `35` (the loader), six payload shapes each; `F0 22 aa 36` for every `aa`; `F0 43` substatus `0n`–`7n` and `01`–`21` with 32 group bytes; universal inquiry, GM On, master volume | Only `F0 22 24 36` changed a Voice. A positive control (a CC sweep with `F0 22 24 36` at the end) showed the harness sees a change.                                                     |
+| The same through the TRS MIDI IN jack                                                                                                                                                                             | A DX7 parameter change, `F0 22 24 36`, and Program Change act as over USB; an object 4 write does nothing there, so the updater protocol is USB only.                                   |
+
+**What it settles for the editor.** The emulator found no message that reaches a Voice other than
+the selected one, apart from `F0 22 24 36` on Voice 2, which agrees with the reading: automatic Voice
+setup is still not possible on V16. It narrows object 4 further, since in the emulator its write
+cannot change the preset at all, so channel, bend, and glide on the selected Voice are all it could
+set. `F0 22 24 36` stays **Dangerous / excluded**.
+
+**Two things only hardware can answer.** A forum user (topic 23, reply 15) reports that SysEx over
+the TRS jack does not reach V16, where the emulator takes it; the emulator's jack may be more
+forgiving than the FM1's. And how the FM1's own controls select a Voice was not found in the
+emulator: neither opening a Voice's page nor any single key, knob, or button-and-knob combination
+tried changed the selected Voice. The front-panel handler (`FUN_020121cc`) selects one through an
+eight-item list (`FUN_020009f4` with 8 items, then `FUN_02008994`), whose opening event was not
+traced.
+
+**More V16 checks in the emulator (2026-11-28).** The same set-up, run on the questions the
+hardware runs left open. All of these are **Likely**, checked in an emulator.
+
+| Question                                                                        | What the emulator did                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is the single-voice dump's gate (`0x01C3402C`) open?                            | Set (1) after start-up, even from the emulator's empty flash, where the firmware builds and saves a new FX library, as the static reading says. A dump on channel 1 then reached the edit buffer (`0x01C35F28`: its name and algorithm). What happens when the library cannot load was not tried.                                                                                 |
+| Does the effect-order write (27 bytes at `0x92`) touch anything else, or Flash? | Status 0. The block read back afterwards differed in byte 0 of entries 0–5 alone (`0x92`, `0x95` … `0xA1`), and the live chain followed. The flash trace held the same 241 programs, all at start-up, as a run that only read the block: nothing reached Flash.                                                                                                                   |
+| Does an edit reach every Voice playing the same preset?                         | Yes. With Voice 2 switched on to Voice 1's preset (`F0 22 24 36`), one algorithm change on channel 1 rewrote a second engine block (`0x01C303C0`) beside Voice 1's (`0x01C30300`). With Voice 2 on another preset, only Voice 1's changed. Not listened to.                                                                                                                       |
+| Does CC 7 set one Voice's level?                                                | No: it is one volume for the whole FM1. It is taken only on a channel some Voice that is on listens to (nothing on channel 9 or on the effect channel). With Voice 1 on channel 3 and Voice 2 on All, CC 7 = 0 on channel 5, which only Voice 2 hears, silenced a note on channel 3 that Voice 1 played too (RMS 713 to 0). CC 11 moves the same output gain, gated the same way. |
+| Does CC 10 set one Voice's pan?                                                 | No effect at all: left and right stayed at 569 and 566 RMS at CC 10 = 0 and 127, and no Voice record changed.                                                                                                                                                                                                                                                                     |
+
+So a mix of the Voices (each one's level and pan) cannot be set from the editor on V16, and the
+effect-order write does what `src/lib/v16-settings-block.ts` assumes. GLOBE → Export was not
+re-run here, since the hardware run of 2026-10-26 already captured it.
+
+**A second round (2026-11-28).** Also **Likely**, checked in an emulator. The flash tests ran on a
+copy of the emulator's own flash file (`--flash`), never on an FM1.
+
+| Question                                                        | What the emulator did                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does a dump reach every Voice playing the same preset?          | Yes, as a parameter change does: with Voice 2 on Voice 1's preset, a dump on channel 1 rewrote both Voices' engine blocks; with Voice 2 on another preset, only Voice 1's.                                                                                                                                                                                                                                                            |
+| What happens to dumps when the stored FX library cannot load?   | Damaging the 20 bytes at flash `0xEF000` left the dump gate (`0x01C3402C`) clear after start-up, and a dump was then dropped silently, with nothing on screen. Start-up did not repair it, and SAVE → ALL showed **Save Failed / Unsaved Preset Globe**. Damaging the other stored areas instead (`0xBA000`, `0xEC000`, `0xED000`) was repaired at start-up and left dumps working. How an FM1 recovers was not found.                |
+| Does SAVE store the effect order?                               | Yes. Without SAVE, a restart from the same flash put the order back to 0–5. After SAVE → ALL, or SAVE → Globe, the order written over MIDI survived the restart; the save wrote flash at `0xBA000` and `0xF0000`–`0xF2000`.                                                                                                                                                                                                           |
+| Does V16 send its identity unasked?                             | No. Nothing came out over USB at start-up, on a tour of the panel's screens, on SAVE, or for a dump, Program Change, or CC. Of ten inquiries (universal identity requests, GM On, realtime bytes, DX7 dump requests), only the editor's identity query was answered. The four unasked answers in the 2026-10-26 run most likely answered another program's query.                                                                     |
+| Does every DX7 parameter change land, and what of a bad value?  | All 155 parameters, sent at their limits, landed at their own place in the edit buffer. Each of the 145 with a limit below 127 kept its old value when sent its limit plus one, or 127: refused, not clamped. A name byte below `0x20`, or `0x7F`, is stored, and on screen it shows as nothing and takes no space; `5C` shows as `\`. A name sent by parameter change is not shown until a dump; the screen shows the preset's name. |
+| Can object 5's live read cover more than the approved 54 bytes? | Yes, in the emulator: every range inside the 215 bytes answered with the selected Voice's 156-byte voice and then the live effects, matching RAM, after the 8 request bytes. A range reaching past byte 215 was refused (`00 59 00 …` status 1). A longer read on an FM1 still needs its own approval.                                                                                                                                |
+| How does the front panel select a Voice?                        | Still not found. Beyond the first round's sweeps, every key held for 2 s or tapped twice, every pair of the 14 buttons pressed together, and each button's screen or hold with each of the 27 note keys left the selected Voice (`0x01C33EEB`) at Voice 1. GLOBE's first page shows Voices 1–4 with their On/Off and channel, which its knobs edit.                                                                                   |
+
+**Reading the voice back (2026-11-29).** Object 5's read at offset 0, length 156
+(`F0 00 32 0D 41 00 00 40 02 00 00 00 00 40 13 00 00 5E 00 F7`), sent after a single-voice dump
+on channel 1, answered with the request's 8 bytes echoed and then 156 bytes. The first 155 were
+the dump's voice byte for byte, and byte 155 was 63 (operator enable). After one parameter change,
+the next read differed only at that parameter. So the read returns the selected Voice's edit
+buffer with its unsaved edits. This is **Likely**, checked in an emulator, and not approved for
+an FM1: docs/v16-voice-readback-validation.md plans the approval and the hardware run.
+
+**How to repeat it.** `cargo build --release -p fm1-live` in a checkout, then
+`fm1-live --fwsc FM-1_016.fwsc --usb --midi none --shot 3000` with
+`FM1_USB_SEND='2000:<hex>'` (USB), `FM1_BENCH_KEYS='2000:m<hex>'` (TRS jack) or key and knob
+names (`2000:GLO,2150:GLO^,2400:e4:+1`), and `FM1_DUMPRAM=FILE` for the 1 MiB of RAM from
+`0x01C00000`. A run takes about a second; `fm1-emu` with `--break-pc` stops at a firmware address
+but runs about a hundred times slower. `FM1_FLASH_TRACE=1` lists every flash command, and
+`--record DIR` with `--shot` writes the audio from start-up to `DIR/audio.raw` (44118 Hz stereo,
+16-bit), which the CC 7 and CC 10 checks measured.
 
 #### Live FX read: offline preparation (2026-11-02)
 

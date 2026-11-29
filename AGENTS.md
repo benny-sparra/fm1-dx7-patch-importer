@@ -259,7 +259,7 @@ open everything an earlier release could have saved.
   monitoring, because a release has few enough FM1s on it to single one out.
 - What each firmware can take is its profile in `src/lib/firmware-profile.ts`, and nowhere else:
   `resolveFirmwareProfile` gives its family, its capabilities (`bankDumps`, `singleVoiceDumps`, `presetRead`,
-  `presetWrite`, `soundControls`, `bitcrush`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
+  `presetWrite`, `soundControls`, `algorithmControl`, `bitcrush`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
   `multitimbral`, `effectControllers`, `presetEffects`, `sharedEffects`), where its effect controllers start
   (`effectControllerBase`), and its preset write timing. A family
   lists the first release with each capability, or a range ending `before` the release that took
@@ -388,8 +388,15 @@ open everything an earlier release could have saved.
   approved its bytes on 2026-11-02: `F0 00 32 0D 41 00 00 40 02 1C 01 00 00 60 06 00 00 28 00 F7`
   (command `0x23`, object 5, offset `0x9C`, 54 bytes, `makeV16LiveEffectsReadRequest`), once on an
   explicit action, then once per front-panel change in the run of
-  `docs/v16-fx-readback-validation.md`, with no retry and nothing sent after a failure. A longer
-  read, up to the 215 bytes, needs its own approval. A read
+  `docs/v16-fx-readback-validation.md`, with no retry and nothing sent after a failure. The owner
+  approved one more read on 2026-11-29, the selected Voice's edit buffer:
+  `F0 00 32 0D 41 00 00 40 02 00 00 00 00 40 13 00 00 5E 00 F7` (command `0x23`, object 5,
+  offset 0, 156 bytes, `makeV16LiveVoiceReadRequest` in `src/lib/v16-live-voice.ts`). The
+  development probe **V16 voice read (dev)** sends it once per press, on stock `FM-1_016` only,
+  for the run in `docs/v16-voice-readback-validation.md`, with no retry and nothing sent after a
+  failure. Nothing in production sends it until that run is recorded and the owner chooses where
+  **Read patch from FM1** goes. Any other length or offset, the full 215 bytes included, needs
+  its own approval. A read
   never triggers the live-edit sender, updates only browser state on a complete valid reply, and
   never overwrites a named preset. The run of 2026-11-05
   (`docs/hardware-runs/stock-v16-live-fx-read-2026-11-05.md`) confirmed every byte, so
@@ -553,7 +560,10 @@ open everything an earlier release could have saved.
   built only by `makeFm1VaSoundControlMessage` (`src/lib/fm1-va-sound-control.ts`), which refuses
   every other controller, and sent only through `useFm1VaSoundControl` while
   the profile's `soundControls` allows it (FM-1+VA from `FM-1_086`, the release that added
-  them). The hook lives outside `useMidi`, as the preset reader does, so it costs the entry nothing,
+  them). CC 58, an FM preset's Algorithm in equal bands of four, is one of them only from
+  `FM-1_102`, which added it: the hook sends it only while the profile's `algorithmControl` allows
+  (checked in an emulator, docs/fm1-research.md, "FM-1_102 checked in an emulator"; no editor
+  sends it yet, since neither FM-1+VA editor edits an FM preset). The hook lives outside `useMidi`, as the preset reader does, so it costs the entry nothing,
   and the module imports nothing from `src/lib/midi.ts`, so a lazy page can take it. Each is an
   unsaved edit, like turning the knob. CC 85–119 press the FM1's own controls and are never sent.
   The Virtual Analog editor and the development probe's map send them. The editor sends them only

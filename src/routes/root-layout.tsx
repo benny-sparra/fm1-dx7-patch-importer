@@ -62,6 +62,15 @@ const V16LiveEffectsProbe = import.meta.env.DEV
     )
   : null
 
+// The V16 voice read probe, for the run in docs/v16-voice-readback-validation.md, likewise.
+const V16LiveVoiceProbe = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/components/midi/v16-live-voice-probe').then((module) => ({
+        default: module.V16LiveVoiceProbe,
+      })),
+    )
+  : null
+
 // Only an FM1 on Official Open, where a patch goes to a track, loads what it says about the track.
 const OfficialOpenTrackStatus = lazy(() =>
   import('@/components/midi/official-open-track-status').then((module) => ({
@@ -403,6 +412,13 @@ export function RootLayout({ children, compact = false, midi }: RootLayoutProps)
                   <ErrorBoundary>
                     <Suspense fallback={null}>
                       <V16LiveEffectsProbe midi={midi} />
+                    </Suspense>
+                  </ErrorBoundary>
+                ) : null}
+                {V16LiveVoiceProbe ? (
+                  <ErrorBoundary>
+                    <Suspense fallback={null}>
+                      <V16LiveVoiceProbe midi={midi} />
                     </Suspense>
                   </ErrorBoundary>
                 ) : null}
