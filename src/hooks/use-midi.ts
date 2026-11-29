@@ -252,9 +252,12 @@ export function useMidi() {
   const preferredInputId = useRef(readStoredValue(midiStorageKeys.inputId))
   const startupConnectionAttempted = useRef(false)
   const [trackDelivery, setTrackDelivery] = useState<TrackDelivery | null>(null)
-  // Aborted when the ports change or MIDI is switched off, so a read of Official Open's tracks
-  // belongs to the ports it started on.
+  // Aborted when the ports change or MIDI is switched off, so a read of Official Open's tracks or
+  // DX747's parts belongs to the ports it started on, and replaced at once, in the cleanup, so a
+  // child's effect that runs before this hook's own already sees the new ports' signal.
   const trackReads = useRef(new AbortController())
+  /** The signal of the ports in use, which names what DX747's reads have learned through them. */
+  const portReadSignal = useCallback(() => trackReads.current.signal, [])
 
   const midiSupport = getMidiSupport()
 
@@ -461,10 +464,10 @@ export function useMidi() {
   }, [effectChannel, firmware, selectedOutput, transferQueue])
 
   useEffect(() => {
-    const reads = new AbortController()
-    trackReads.current = reads
+    const reads = trackReads.current
     return () => {
       reads.abort()
+      trackReads.current = new AbortController()
       setTrackDelivery(null)
     }
   }, [selectedInput, selectedOutput])
@@ -665,7 +668,11 @@ export function useMidi() {
           )
           .then((delivery) => {
             if (!signal.aborted) setTrackDelivery({ announce, delivery })
-            return delivery.type.startsWith('sent')
+            return (
+              delivery.type === 'sent' ||
+              delivery.type === 'sent-to-part' ||
+              delivery.type === 'sent-unread'
+            )
           })
           .catch((caughtError) => {
             appendLog(failureEntry(caughtError, 'Patch transfer failed.'))
@@ -1108,6 +1115,7 @@ export function useMidi() {
     logStore,
     midiAccess,
     outputs,
+    portReadSignal,
     queueEffectOrder,
     sendBank,
     sendEffectDiagnosticControl,

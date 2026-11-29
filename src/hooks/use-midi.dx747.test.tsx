@@ -3,8 +3,9 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeDx7SingleVoicePayload } from '@/lib/dx7'
-import { dx747HeldState } from '@/lib/dx747-state'
+import { makeDx7SingleVoicePayload, unpackDx7Voice } from '@/lib/dx7'
+import { makeDefaultFm1Effects, makeFm1EditorParameters } from '@/lib/fm1-effects'
+import { PatchEditorSession } from '@/lib/patch-editor-session'
 import { makeDemoVoices } from '@/lib/patch-library'
 import {
   dx747EmulatorImage,
@@ -19,8 +20,8 @@ const webMidi = vi.hoisted(() => ({
   addListener: vi.fn((_event: string, _listener: () => void) => ({ remove: vi.fn() })),
   disable: vi.fn(async () => undefined),
   enable: vi.fn(async () => undefined),
-  inputs: [] as unknown[],
-  outputs: [] as unknown[],
+  inputs: new Array<unknown>(),
+  outputs: new Array<unknown>(),
   sysexEnabled: true,
 }))
 
@@ -44,8 +45,6 @@ beforeEach(() => {
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
   webMidi.inputs = []
   webMidi.outputs = []
-  // Every page load starts with no image held.
-  dx747HeldState.current = null
 })
 
 afterEach(() => {
@@ -54,7 +53,17 @@ afterEach(() => {
 })
 
 function dx747Fm1(dx747Image?: readonly number[]) {
-  const ports = makeFakeFm1Ports({ dx747Image, reply: dx747IdentityReply })
+  const ports = makeFakeFm1Ports({ dx747Image })
+  // A real port answers after the query has gone, never inside the send. The fake's own reply comes
+  // inside it, before `useMidi` sets its retry timer, which then asks three more times and settles
+  // on unidentified once 3 s pass, as these tests let them.
+  const answer = ports.output.send.getMockImplementation()
+  ports.output.send.mockImplementation((data) => {
+    answer?.(data)
+    if (data[1] === 0x00 && data[2] === 0x32) {
+      queueMicrotask(() => ports.input.receive(dx747IdentityReply))
+    }
+  })
   webMidi.inputs = [ports.input]
   webMidi.outputs = [ports.output]
   return ports
@@ -216,6 +225,81 @@ describe('useMidi on DX747', () => {
     await act(() => vi.advanceTimersByTimeAsync(3_000))
 
     await expect(act(async () => sent)).resolves.toBe(false)
+    expect(ports.output.sendSysex).not.toHaveBeenCalled()
+  })
+  it('waits for a silent DX747 once, then sends at once until the ports change', async () => {
+    const ports = dx747Fm1()
+    const { result } = await connect(3)
+
+    await expect(send(result, 3_100)).resolves.toBe(true)
+    expect(reads(ports.output)).toEqual([23, 23, 23])
+    ports.output.send.mockClear()
+    ports.output.sendSysex.mockClear()
+
+    // The next click asks nothing, so its dump goes without the wait.
+    await expect(send(result, 10)).resolves.toBe(true)
+    expect(reads(ports.output)).toEqual([])
+    expect(ports.output.sendSysex).toHaveBeenCalledOnce()
+
+    // Choosing the output again is new ports, which are asked again.
+    act(() => result.current.setSelectedOutputId(''))
+    act(() => result.current.setSelectedOutputId(ports.output.id))
+    await act(() => vi.advanceTimersByTimeAsync(3_100))
+    ports.output.send.mockClear()
+    await send(result, 3_100)
+    expect(reads(ports.output)).toEqual([23, 23, 23])
+  })
+
+  it('greets DX747 again after the ports change, rather than trusting the image held', async () => {
+    const ports = dx747Fm1(image)
+    const { result } = await connect(3)
+    await send(result)
+
+    act(() => result.current.setSelectedOutputId(''))
+    act(() => result.current.setSelectedOutputId(ports.output.id))
+    await act(() => vi.advanceTimersByTimeAsync(3_100))
+    ports.output.send.mockClear()
+
+    await expect(send(result)).resolves.toBe(true)
+    expect(reads(ports.output)).toEqual([23, 24, 1, 2, 2, 2, 2, 2, 2, 6])
+  })
+
+  it('greets DX747 again after MIDI is switched off and on', async () => {
+    const ports = dx747Fm1(image)
+    const { result } = await connect(3)
+    await send(result)
+
+    await act(() => result.current.disconnectMidi())
+    await act(() => result.current.connectMidi())
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    ports.output.send.mockClear()
+
+    await expect(send(result)).resolves.toBe(true)
+    expect(reads(ports.output)[0]).toBe(23)
+  })
+
+  it('leaves the editor local after its patch reached no part, and checks again before a resend', async () => {
+    const ports = dx747Fm1(image)
+    const { result } = await connect(6)
+    const session = new PatchEditorSession(
+      makeFm1EditorParameters(unpackDx7Voice(voice), makeDefaultFm1Effects()),
+      () => result.current,
+    )
+
+    session.synchronize('a-1')
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(session.getState().syncState).toBe('local')
+    ports.output.send.mockClear()
+
+    // An edit sends nothing while the editor is local, so nothing reaches channel 6.
+    session.setParameter(134, 20, 31)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(reads(ports.output)).toEqual([])
+
+    // A resend is an opening send again, which checks the parts rather than trusting the first.
+    void session.requestSync()
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(reads(ports.output)).toEqual([24])
     expect(ports.output.sendSysex).not.toHaveBeenCalled()
   })
 })

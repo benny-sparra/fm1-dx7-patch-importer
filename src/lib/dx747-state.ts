@@ -1,6 +1,6 @@
 import {
   exchangeTransfer,
-  makeTransferRequest,
+  makeDx747ReadRequest,
   officialOpenCrc32,
   readTransferExport,
   type TransferReadOptions,
@@ -24,7 +24,6 @@ const stateCrcCommand = 24
 /** The one image version, and its size, this module reads. */
 const stateImageVersion = 1
 export const dx747StateImageSize = 346
-const stateImageKind = 5
 
 const partCount = 8
 const engineCount = 8
@@ -37,17 +36,17 @@ const freeEngine = 255
 
 /** Command 23: who answers, with no payload. */
 export function makeDx747HelloRequest(token: number) {
-  return makeTransferRequest(helloCommand, token)
+  return makeDx747ReadRequest(token, 'hello')
 }
 
 /** Command 24: the CRC-32 of the state image as it is now, with no payload. */
 export function makeDx747StateCrcRequest(token: number) {
-  return makeTransferRequest(stateCrcCommand, token)
+  return makeDx747ReadRequest(token, 'stateCrc')
 }
 
 /** Command 1 for kind 5, target 0: starts a read of the state image, the only target it has. */
 export function makeDx747StateImageRequest(token: number) {
-  return makeTransferRequest(1, token, [stateImageKind, 0])
+  return makeDx747ReadRequest(token, 'stateImage')
 }
 
 /** What HELLO says: protocol 1 is the one this module reads. */
@@ -209,43 +208,67 @@ export function partOnChannel(state: Dx747State, channel: number): Dx747PartOnCh
   }
 }
 
-/** The last image read, with its CRC-32, so an unchanged unit costs one STATE_CRC round trip. */
-type HeldState = { current: { crc: number; state: Dx747State } | null }
+/**
+ * What reads through one pair of ports have learned: the last image, with its CRC-32, so an
+ * unchanged unit costs one STATE_CRC round trip, and whether the unit failed to answer, so a
+ * silent one costs the wait for its answer once rather than before every send.
+ */
+export type Dx747Held = { image: { crc: number; state: Dx747State } | null; silent: boolean }
+
+const heldByPorts = new WeakMap<AbortSignal, Dx747Held>()
 
 /**
- * The image every read on this page shares. An image is kept by its own CRC, which STATE_CRC
- * reports for the unit as it is now, so a match means the same parts whichever port it came
- * through, and a mismatch means reading it again.
+ * The holder for one pair of ports, named by `useMidi`'s port signal (`portReadSignal`), which it
+ * replaces whenever a port changes or MIDI is switched off. A new device, or the same one after
+ * it went away, so starts with nothing held, and its first read asks HELLO again.
  */
-export const dx747HeldState: HeldState = { current: null }
+export function dx747HeldFor(ports: AbortSignal) {
+  let held = heldByPorts.get(ports)
+  if (!held) {
+    held = { image: null, silent: false }
+    heldByPorts.set(ports, held)
+  }
+  return held
+}
 
 /**
  * The parts as they are now: STATE_CRC, and the image only when its CRC differs from the one held.
- * The first read on a page asks HELLO first, so a unit on another protocol is never read. Rejects
- * with an `OfficialOpenReadError`, `cancelled` among its problems; `unexpected` for any reply this
- * release cannot read.
+ * The first read through a pair of ports asks HELLO first, so a unit on another protocol is never
+ * read. Rejects with an `OfficialOpenReadError`, `cancelled` among its problems; `unexpected` for
+ * any reply this release cannot read; and `no-reply` at once, sending nothing, once these ports'
+ * unit has failed to answer.
  */
 export async function readDx747State(
   link: OfficialOpenLink,
-  held: HeldState,
+  held: Dx747Held,
   options: TransferReadOptions,
 ) {
-  if (!held.current) {
-    parseDx747Hello(await exchangeTransfer(link, helloCommand, makeDx747HelloRequest, options))
+  if (held.silent) {
+    throw new OfficialOpenReadError('no-reply', 'DX747 did not answer through these ports.')
   }
-  const crc = parseDx747StateCrc(
-    await exchangeTransfer(link, stateCrcCommand, makeDx747StateCrcRequest, options),
-  )
-  if (held.current?.crc === crc) return held.current.state
+  try {
+    if (!held.image) {
+      parseDx747Hello(await exchangeTransfer(link, helloCommand, makeDx747HelloRequest, options))
+    }
+    const crc = parseDx747StateCrc(
+      await exchangeTransfer(link, stateCrcCommand, makeDx747StateCrcRequest, options),
+    )
+    if (held.image?.crc === crc) return held.image.state
 
-  const image = await readTransferExport(
-    link,
-    makeDx747StateImageRequest,
-    dx747StateImageSize,
-    options,
-  )
-  const state = parseDx747StateImage(image)
-  // The image may have changed between the check and the read, so it is kept by its own CRC.
-  held.current = { crc: officialOpenCrc32(image), state }
-  return state
+    const image = await readTransferExport(
+      link,
+      makeDx747StateImageRequest,
+      dx747StateImageSize,
+      options,
+    )
+    const state = parseDx747StateImage(image)
+    // The image may have changed between the check and the read, so it is kept by its own CRC.
+    held.image = { crc: officialOpenCrc32(image), state }
+    return state
+  } catch (caughtError) {
+    if (caughtError instanceof OfficialOpenReadError && caughtError.problem === 'no-reply') {
+      held.silent = true
+    }
+    throw caughtError
+  }
 }

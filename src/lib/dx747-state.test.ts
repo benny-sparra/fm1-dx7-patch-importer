@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { dx747EmulatorExchanges, dx747EmulatorReplyTo } from '@/test/dx747-emulator-replies'
 
 import {
+  dx747HeldFor,
   dx747StateImageSize,
+  type Dx747Held,
   makeDx747HelloRequest,
   makeDx747StateCrcRequest,
   makeDx747StateImageRequest,
@@ -192,7 +194,7 @@ describe('partOnChannel', () => {
 describe('readDx747State', () => {
   it('greets, checks, and reads the image the first time, then only checks', async () => {
     const unit = makeUnit()
-    const held = { current: null }
+    const held: Dx747Held = { image: null, silent: false }
     const takeToken = tokens()
 
     const first = await readDx747State(unit.link, held, { takeToken })
@@ -213,19 +215,39 @@ describe('readDx747State', () => {
   it('reads the image again when the CRC differs from the one held', async () => {
     const unit = makeUnit()
     const state = parseDx747StateImage(emulatorImage())
-    const held = { current: { crc: 1, state } }
+    const held = { image: { crc: 1, state }, silent: false }
 
     const read = await readDx747State(unit.link, held, { takeToken: tokens(2) })
     expect(read).toEqual(state)
     expect(unit.sent.map((message) => message[5])).toEqual([24, 1, 2, 2, 2, 2, 2, 2, 6])
-    expect(held.current.crc).toBe(0x5380ae77)
+    expect(held.image?.crc).toBe(0x5380ae77)
   })
 
   it('rejects as no reply when the unit does not answer', async () => {
     const unit = makeUnit({ answer: false })
     await expect(
-      readDx747State(unit.link, { current: null }, { takeToken: tokens(), timeoutMs: 0 }),
+      readDx747State(
+        unit.link,
+        { image: null, silent: false },
+        { takeToken: tokens(), timeoutMs: 0 },
+      ),
     ).rejects.toMatchObject({ problem: 'no-reply' })
+  })
+
+  it('waits for a silent unit once, then answers no reply at once without sending', async () => {
+    const unit = makeUnit({ answer: false })
+    const held: Dx747Held = { image: null, silent: false }
+    await expect(
+      readDx747State(unit.link, held, { takeToken: tokens(), timeoutMs: 0 }),
+    ).rejects.toMatchObject({ problem: 'no-reply' })
+    expect(unit.sent.map((message) => message[5])).toEqual([23, 23, 23])
+    unit.sent.length = 0
+
+    unit.answer = true
+    await expect(
+      readDx747State(unit.link, held, { takeToken: tokens(), timeoutMs: 0 }),
+    ).rejects.toMatchObject({ problem: 'no-reply' })
+    expect(unit.sent).toEqual([])
   })
 
   it('ignores a chunk whose checksum is damaged, and ends the transfer when none comes', async () => {
@@ -248,7 +270,7 @@ describe('readDx747State', () => {
     await expect(
       readDx747State(
         damaged,
-        { current: null },
+        { image: null, silent: false },
         { attempts: 1, takeToken: tokens(), timeoutMs: 0 },
       ),
     ).rejects.toMatchObject({ problem: 'no-reply' })
@@ -260,7 +282,7 @@ describe('readDx747State', () => {
     const controller = new AbortController()
     const read = readDx747State(
       unit.link,
-      { current: null },
+      { image: null, silent: false },
       {
         signal: controller.signal,
         takeToken: tokens(),
@@ -269,6 +291,13 @@ describe('readDx747State', () => {
     controller.abort()
     await expect(read).rejects.toMatchObject({ problem: 'cancelled' })
     expect(unit.sent.map((message) => message[5])).toEqual([23])
+  })
+
+  it('keeps one holder for each pair of ports, and a fresh one for new ports', () => {
+    const ports = new AbortController().signal
+    expect(dx747HeldFor(ports)).toBe(dx747HeldFor(ports))
+    expect(dx747HeldFor(new AbortController().signal)).not.toBe(dx747HeldFor(ports))
+    expect(dx747HeldFor(new AbortController().signal)).toEqual({ image: null, silent: false })
   })
 
   it('holds an image of the size the unit reports', () => {

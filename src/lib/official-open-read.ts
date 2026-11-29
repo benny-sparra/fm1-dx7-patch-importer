@@ -39,20 +39,29 @@ export type OfficialOpenExportKind = keyof typeof exportKinds
 /** The most one command 2 reads. */
 const chunkBytes = 64
 
-/**
- * `F0 7D 46 4D 02 <command> <token lo> <token hi> <packed payload> <checksum> F7`. Exported for
- * DX747's reads (`dx747-state.ts`), which share this framing; each caller builds only the commands
- * approved for its firmware.
- */
-export function makeTransferRequest(
-  command: number,
-  token: number,
-  payload: readonly number[] = [],
-) {
+/** `F0 7D 46 4D 02 <command> <token lo> <token hi> <packed payload> <checksum> F7`. */
+function makeTransferRequest(command: number, token: number, payload: readonly number[] = []) {
   assertOfficialOpenToken(token)
   const body = [...officialOpenHeader.slice(1), command, token & 0x7f, token >> 7]
   body.push(...packSevenBitStream(payload))
   return Uint8Array.of(0xf0, ...body, officialOpenChecksum(body), 0xf7)
+}
+
+/**
+ * DX747's three reads approved on 2026-11-28 (AGENTS.md, "MIDI"), which share this framing: HELLO
+ * (23), STATE_CRC (24), and command 1 for its state image, kind 5 and target 0. Each is a fixed
+ * command and payload, so nothing but these can be built for DX747 (`dx747-state.ts`); its chunks
+ * and cancel are Official Open's own commands 2 and 6.
+ */
+const dx747Reads = {
+  hello: [23, []],
+  stateCrc: [24, []],
+  stateImage: [beginExportCommand, [5, 0]],
+} as const satisfies Record<string, readonly [number, readonly number[]]>
+
+export function makeDx747ReadRequest(token: number, read: keyof typeof dx747Reads) {
+  const [command, payload] = dx747Reads[read]
+  return makeTransferRequest(command, token, payload)
 }
 
 /** Command 1: starts an export of `kind` for track `target` (0–7), or bank `target` (0–3). */

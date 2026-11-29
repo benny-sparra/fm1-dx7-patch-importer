@@ -2,12 +2,11 @@
 
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Dx747PartStatus } from '@/components/midi/dx747-part-status'
 import { ToastProvider } from '@/components/ui/toast'
 import { setLocale } from '@/i18n'
-import { dx747HeldState } from '@/lib/dx747-state'
 import { MidiLogStore } from '@/lib/midi-log-store'
 import { dx747EmulatorImage, makeFakeFm1Devices, makeFakeFm1Ports } from '@/test/fake-fm1-midi'
 
@@ -17,10 +16,6 @@ type Midi = ComponentProps<typeof Dx747PartStatus>['midi']
 // layer 2 framed, and no part on channel 6.
 const image = dx747EmulatorImage()
 
-beforeEach(() => {
-  dx747HeldState.current = null
-})
-
 afterEach(async () => {
   cleanup()
   await setLocale('en-GB')
@@ -29,10 +24,13 @@ afterEach(async () => {
 /** `dx747Image` null makes a unit that does not answer. */
 function makeMidi(channel: number, dx747Image: readonly number[] | null = image) {
   const ports = makeFakeFm1Ports({ dx747Image: dx747Image ?? undefined })
+  const portSignal = new AbortController().signal
   const midi: Midi = {
     ...makeFakeFm1Devices(ports),
     channel,
     logStore: new MidiLogStore([]),
+    // One pair of ports for the test, which holds what its reads learn.
+    portReadSignal: () => portSignal,
     queueEffectOrder: vi.fn<Midi['queueEffectOrder']>(async (run, signal) => {
       if (!signal.aborted) await run()
     }),

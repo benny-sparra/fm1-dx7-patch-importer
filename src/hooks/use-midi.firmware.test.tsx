@@ -4,7 +4,6 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { unpackDx7Voice } from '@/lib/dx7'
-import { dx747HeldState } from '@/lib/dx747-state'
 import { makeDefaultFm1Effects, makeFm1EditorParameters } from '@/lib/fm1-effects'
 import { fm1IdentityQuery } from '@/lib/fm1-firmware'
 import { makeFm1ParameterPayload } from '@/lib/midi'
@@ -46,7 +45,6 @@ const dx7AlgorithmParameter = 134
 beforeAll(() => import('@/lib/dx747-part-send'))
 
 beforeEach(() => {
-  dx747HeldState.current = null
   // The identity query waits a second for each answer and a patch sent as parameter changes takes
   // several seconds through the transfer queue, so time is simulated.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })

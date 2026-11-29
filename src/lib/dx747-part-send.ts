@@ -2,7 +2,7 @@ import type { Input, Output } from 'webmidi'
 
 import { makeDx7SingleVoicePayload, makeYamahaSysexMessage, type Dx7Voice } from '@/lib/dx7'
 import {
-  dx747HeldState,
+  dx747HeldFor,
   partOnChannel,
   readDx747State,
   type Dx747PartOnChannel,
@@ -51,23 +51,24 @@ type Log = (direction: MidiLogEntry['direction'], message: string, data?: Uint8A
 
 /**
  * DX747's parts as they are now, through `input` and `output`, with the image read logged as it
- * starts and ends but not each check or chunk. Call it inside a turn of the transfer queue.
+ * starts and ends but not each check or chunk. `ports` is `useMidi`'s signal for these ports,
+ * which keeps what they have learned (`dx747HeldFor`); `signal` cancels this read. Call it inside
+ * a turn of the transfer queue.
  */
 export async function readDx747Parts(
   input: Input,
   output: Output,
   log: Log,
+  ports: AbortSignal,
   signal: AbortSignal,
 ): Promise<Dx747State> {
   const link = makeOfficialOpenLink(input, output, (request) => {
     if (request[5] === 1) log('out', 'Asked DX747 which part each channel reaches.', request)
   })
-  const held = dx747HeldState.current
-  const state = await readDx747State(link, dx747HeldState, {
-    signal,
-    takeToken: takeOfficialOpenToken,
-  })
-  if (dx747HeldState.current !== held) {
+  const held = dx747HeldFor(ports)
+  const before = held.image
+  const state = await readDx747State(link, held, { signal, takeToken: takeOfficialOpenToken })
+  if (held.image !== before) {
     const parts = state.parts.map(({ channel, part }) => `part ${part} on ${channel}`).join(', ')
     log('in', `DX747 has ${parts || 'no parts'}.`)
   }
@@ -109,7 +110,7 @@ export async function sendVoiceToDx747Part({
       let part: Dx747PartOnChannel | null | undefined
       if (input) {
         try {
-          part = partOnChannel(await readDx747Parts(input, output, log, signal), channel)
+          part = partOnChannel(await readDx747Parts(input, output, log, signal, signal), channel)
         } catch (caughtError) {
           if (caughtError instanceof OfficialOpenReadError && caughtError.problem === 'cancelled') {
             return
