@@ -2376,6 +2376,105 @@ sent. The remap is `FM1_BENCH_KEYS='2000:SEQ,2100:SEQ^,2400:e1:+7,2800:e3:+1'` (
 page 8/8, KNOB2 for IN CH; `1800:e0:+5` first selects track 6, and `e2:+2` sets ROLE to OFF).
 `work/panel.ppm` shows the screen.
 
+#### Official Open: further emulator checks (2026-11-28)
+
+The same emulator, package, and method as the subsection above, with the same rules: every result
+is **Likely**, from the emulator, nothing touched an FM1 or a MIDI port, and no command 3–5, 7, 8,
+or 12–14, flash write, or loader or OTA message was sent. Every run counted 73 flash commands at
+boot and none after, whatever was sent (190 where the IN CH remap stored its setting, as above).
+Source references are to the V14 development kit (`FM1-Open-V14-Development-Kit.zip`, which
+matches the release's `SHA256SUMS-V14`).
+
+**1. Undo after a dump.** The FM1's undo is HOME+SAVE (`app/screen.c`, `groove_edit_undo`): one
+snapshot of the whole project, which a second HOME+SAVE swaps back (redo). A dump goes to every
+track whose input channel matches (`app/transfer.c`), each through `groove_fm_import`
+(`web/engine/sound.c`), which takes the snapshot (`groove_edit_checkpoint`, operation
+`0x94000 + track`) before it writes that track.
+
+| Test                                                                                                       | What happened                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dump on channel 1, then HOME+SAVE                                                                          | Track 1 has `PIANO 1` back, all eight track presets byte for byte as before the dump, and the screen says UNDO / REDO APPLIED. A second HOME+SAVE puts the dump back                     |
+| HOME+SAVE with nothing done                                                                                | NOTHING TO UNDO / STOP REC FIRST, and nothing changes                                                                                                                                    |
+| Track 6 given its own voice (a dump on channel 6), its IN CH set to 1, a dump on channel 1, then HOME+SAVE | Both tracks take the dump. Undo gives track 6 its own voice back, but track 1 keeps the dump: its previous voice cannot be brought back. A second HOME+SAVE gives track 6 the dump again |
+
+So a dump that lands on one track can be undone on the FM1, as long as nothing else that takes an
+undo step (a panel edit, another dump, a project load) comes first. A dump that lands on several
+tracks cannot be undone whole: each track takes its own snapshot, in track order, so the last one
+already holds the earlier tracks' new voices, and undo restores only the highest-numbered track.
+A voice a remap overwrote on a lower-numbered track is lost unless the project was saved.
+
+**2. Kind 4 bank order against the screen and Program Change.** Commands 1, 2, and 6 read all four
+library banks (kind 4, targets 0–3): each 4096 bytes in 64 chunks, all 7-bit, and the reads wrote
+no flash. With fresh flash they hold the built-in library: bank 0 `PIANO 1`, `ORGAN 1`,
+`SYN LEAD 1`… `SYN PAD 8`; bank 1 `GUITAR 1`… `SYN BASS8`; bank 2 `BRASS 1`… `VOICE 8`; bank 3
+`BOWOAN`, `BDWHOCARES`… `WHAT IF`. Program Change _n_ on channel 1 gave track 1 voice _n_ % 32 of
+bank _n_ / 32 at every boundary tried (0, 1, 31, 32, 63, 64, 95, 96, 127). The panel's voice
+browser, DX7 QUICK EDIT (EDIT on a DX7 track, the PRESETS knob), steps through the same 128 in the
+same order and wraps from 0 back to 127 (`WHAT IF`), since it sends the track a Program Change
+(`groove_control_edit`). In source, `groove_fm_program` and `groove_fm_library_read`
+(`app/fm_library.c`) both take voice _n_ % 32 of library bank _n_ / 32, falling back to the same
+factory voice, so a bank written to the library keeps that order too. This answers V14 open
+question 3's leftover: kind 4 target _b_ is programs 32_b_ to 32_b_ + 31, in the order the panel
+and Program Change use. The panel numbers the voice as the program plus one beside a fixed `/16`
+left from the 16-voice library, in two digits, so program 127 shows as `12/16`. (One scripted
+turn of 95 or more clicks did nothing in the emulator; the same turn split into smaller ones
+worked, so that is the bench script, not the firmware.)
+
+**3. A project load or a reboot after an unsaved dump.** Command 8 was not sent; both were done
+from the panel or by restarting the emulator.
+
+- HOME on the overview opens PRESETS, which loads a project as soon as one is selected, over
+  unsaved edits and without asking (`preset_load`, "HOME and the list load immediately, including
+  over unsaved edits"). Selecting factory preset 2, ACID ALLEY, after a dump on channel 1 replaced
+  the whole project, dump included: track 1 became the preset's 303. The load takes its own undo
+  step (`0x84000 + preset`; a user slot's is `0x82000 + slot`), so HOME+SAVE straight after brought
+  the dumped project back byte for byte. Selecting an empty user slot failed and kept the current
+  project, dump included. A user-slot load that succeeds also records the slot in the settings
+  sector, a flash write, so it was not run.
+- `fm1-live --flash FILE` keeps the emulated flash between runs. A dump on channel 1 in one run,
+  then a second run on the same file: track 1 booted as `PIANO 1`, and HOME+SAVE said NOTHING TO
+  UNDO, since boot starts with no undo history (`groove_edit_init`). The file was the same before
+  and after the second boot. Boot loads the project slot recorded in the settings sector
+  (`groove_project_poll`), here none, so the UNTITLED default.
+
+An unsaved dump survives neither a power cycle nor a project load, apart from the one undo step
+straight after the load; only the FM1's own project save keeps it.
+
+**4. SMK37 OPEN.** The `m-vave/smk37_open` repository has no GitHub release: its one commit,
+`b2d6bcb`, is the source, and `sdk/firmware/` holds only M-VAVE's stock SMK-37 packages
+(`SMK37-Pro-V16.fwsc`, `SMK37-Elite-V16.fwsc`) for the Workbench to restore. M-VAVE's hosted
+Workbench (`open.m-vave.com/smk37-workbench`, release directory `V01-fa2b726-07f2269d67d5`) links
+an offline Workbench per model. The Pro one, `pro/SMK37-Open-Source.html` (5,974,424 bytes,
+SHA-256 `e68d25ff…99691ec3c`), embeds `FM1_PACKAGE` as the FM1's does: product
+`SMK-37 Pro_8000001`, release V01, 492,084 bytes, SHA-256
+`09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b`, the hash it records
+(`hardware_validated: false`), with the stock `SMK-37 Pro_016` (V16, 705,252 bytes, the
+repository's `SMK37-Pro-V16.fwsc` byte for byte). fm1-emu boots the package on its SMK-37 panel to
+the same UNTITLED project as the FM1.
+
+| Test              | What happened                                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity query    | `SMK-37 Pro_8000001`; `classifyFm1Firmware` gives `official-open`                                                                                                                                          |
+| Command 0         | The same 28-byte reply as the FM1's V14: format 4, 16 slots, slot 0, size 4064, internal clock, engines `dx7 303 psg pluck sampler dx7 303 808`. No change to the project                                  |
+| Dump on channel 1 | Track 1 takes the 155 bytes exactly, byte 155 set to 63, `modified` set, and the screen shows EDITED; track 6, the other DX7 track, is unchanged. No reply, no flash command; command 0 after it unchanged |
+
+The Elite package was not run. This matches `smk37OpenProfile` and the SMK37 OPEN bullet in
+AGENTS.md. The stock package shows that the SMK-37 has a V16 (`SMK-37 Pro_016`); the profile offers
+**Write to SMK-37…** on V015 alone, so V16 gets none until its own hardware run.
+
+Nothing here contradicts the profile or AGENTS.md. Two points for the Official Open track notice
+when it is next changed: HOME+SAVE on the FM1 undoes a dump that landed on one track, and a
+project load or power cycle drops an unsaved one.
+
+**How to repeat these.** As above, with `FM1_FLASH_TRACE=1`. Undo is
+`FM1_BENCH_KEYS='4000:HOME,4100:SAVE,4200:SAVE^,4300:HOME^'`, after a dump at 3000 ms. The remap
+for two tracks is `1800:e0:+5,2000:SEQ,2100:SEQ^,2400:e1:+7,2800:e3:-5`, with a dump on channel 6
+at 1500 ms first. The bank reads are commands 1, 2 × 64, and 6 for each target, 30 ms apart. The
+voice browser is `2500:EDIT,2600:EDIT^` and then `e6` turns of 32 clicks or fewer, 300 ms apart.
+The factory load is `3500:HOME,3600:HOME^,4000:e0:+1`, and `4000:e2:-1` in its place chooses the
+user slots. A reboot is two runs with the same `--flash FILE`. For SMK37 OPEN, decode
+`FM1_PACKAGE.data` from the offline Workbench and pass it to `--fwsc` the same way.
+
 ### M-VAVE's V16 stock firmware
 
 M-VAVE released V16 (`FM-1_016`, file `FM-1_016.fwsc`, 701.4 KB) on 2026-10-21, in the forum post
