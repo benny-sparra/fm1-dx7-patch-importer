@@ -2198,8 +2198,9 @@ Open questions:
    voice, on a DX7 track; the emulator run of 2026-11-28 agrees, and adds that a 303 track takes
    it as its Wave. **Likely** until a hardware run, since the source is the browser
    engine's (open question 1 of the second reading).
-3. ~~Does a kind 4 read return the four banks' voices?~~ Yes, read 2026-10-20; whether the order is
-   the screen's is not checked.
+3. ~~Does a kind 4 read return the four banks' voices?~~ Yes, read 2026-10-20. Their order is the
+   screen's and Program Change's, bank _b_ holding programs 32_b_ to 32_b_ + 31 (**Likely, from
+   the emulator**, 2026-11-28, "Official Open: further emulator checks" below).
 4. ~~Does command 22 answer as the source says?~~ Yes, read 2026-10-20.
 
 #### Official Open after V14, and other sources (read 2026-11-03)
@@ -2255,9 +2256,11 @@ has run it for this project.
   `app/fm_library.c` differs, and takes its factory voices from `factory_dx7.inc` rather than
   fm1_open's `fm_factory.inc`; which voices those are was not compared.
 - **Identity.** `app/version.h` names release `V01` and two update products, `SMK-37 Pro_8000001`
-  and `SMK-37 Elite_8000001`. `classifyFm1Firmware` matches none of them, so the editor treats an
-  SMK-37 on it as unidentified firmware today. A family for it, or a device axis that keeps the
-  Official Open family, waits for a hardware run of the identity query (the plan's SMK-37 item 2).
+  and `SMK-37 Elite_8000001`. When this was read `classifyFm1Firmware` matched none of them; it
+  now gives them the `official-open` family on the `smk37` device (AGENTS.md, SMK37 OPEN), and the
+  Pro package answered the identity query with `SMK-37 Pro_8000001` in the emulator on 2026-11-28
+  (**Likely, from the emulator**, "Official Open: further emulator checks" below). A hardware run
+  of the identity query is still the plan's SMK-37 item 2.
 - **Track modes** are PROJECT, LIVE, and OFF rather than V14's Normal, Play, and Off. Input channels
   default to 1–7 for tracks 1–7 and 10 for track 8, as on the FM1, and tracks on one channel layer.
 - **MIDI.** USB and BLE input, DIN, USB, and BLE output; the Pro and Elite have no DIN input. Its
@@ -2379,7 +2382,8 @@ page 8/8, KNOB2 for IN CH; `1800:e0:+5` first selects track 6, and `e2:+2` sets 
 #### Official Open: further emulator checks (2026-11-28)
 
 The same emulator, package, and method as the subsection above, with the same rules: every result
-is **Likely**, from the emulator, nothing touched an FM1 or a MIDI port, and no command 3–5, 7, 8,
+is **Likely, from the emulator**, never Confirmed, and nothing here approves sending a message to
+an FM1 or an SMK-37. Nothing touched an FM1, an SMK-37, or a MIDI port, and no command 3–5, 7, 8,
 or 12–14, flash write, or loader or OTA message was sent. Every run counted 73 flash commands at
 boot and none after, whatever was sent (190 where the IN CH remap stored its setting, as above).
 Source references are to the V14 development kit (`FM1-Open-V14-Development-Kit.zip`, which
@@ -2397,11 +2401,12 @@ track whose input channel matches (`app/transfer.c`), each through `groove_fm_im
 | HOME+SAVE with nothing done                                                                                | NOTHING TO UNDO / STOP REC FIRST, and nothing changes                                                                                                                                    |
 | Track 6 given its own voice (a dump on channel 6), its IN CH set to 1, a dump on channel 1, then HOME+SAVE | Both tracks take the dump. Undo gives track 6 its own voice back, but track 1 keeps the dump: its previous voice cannot be brought back. A second HOME+SAVE gives track 6 the dump again |
 
-So a dump that lands on one track can be undone on the FM1, as long as nothing else that takes an
-undo step (a panel edit, another dump, a project load) comes first. A dump that lands on several
-tracks cannot be undone whole: each track takes its own snapshot, in track order, so the last one
-already holds the earlier tracks' new voices, and undo restores only the highest-numbered track.
-A voice a remap overwrote on a lower-numbered track is lost unless the project was saved.
+So, in the emulator, a dump that lands on one track can be undone with HOME+SAVE, as long as nothing
+else that takes an undo step (a panel edit, another dump, a project load) comes first. A dump that
+lands on several tracks cannot be undone whole: each track takes its own snapshot, in track order,
+so the last one already holds the earlier tracks' new voices, and undo restores only the
+highest-numbered track. A voice a remap overwrote on a lower-numbered track is lost unless the
+project was saved.
 
 **2. Kind 4 bank order against the screen and Program Change.** Commands 1, 2, and 6 read all four
 library banks (kind 4, targets 0–3): each 4096 bytes in 64 chunks, all 7-bit, and the reads wrote
@@ -2441,16 +2446,17 @@ An unsaved dump survives neither a power cycle nor a project load, apart from th
 straight after the load; only the FM1's own project save keeps it.
 
 **4. SMK37 OPEN.** The `m-vave/smk37_open` repository has no GitHub release: its one commit,
-`b2d6bcb`, is the source, and `sdk/firmware/` holds only M-VAVE's stock SMK-37 packages
-(`SMK37-Pro-V16.fwsc`, `SMK37-Elite-V16.fwsc`) for the Workbench to restore. M-VAVE's hosted
-Workbench (`open.m-vave.com/smk37-workbench`, release directory `V01-fa2b726-07f2269d67d5`) links
-an offline Workbench per model. The Pro one, `pro/SMK37-Open-Source.html` (5,974,424 bytes,
-SHA-256 `e68d25ff…99691ec3c`), embeds `FM1_PACKAGE` as the FM1's does: product
-`SMK-37 Pro_8000001`, release V01, 492,084 bytes, SHA-256
+`b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8`, is the source, and `sdk/firmware/` holds only M-VAVE's
+stock SMK-37 packages (`SMK37-Pro-V16.fwsc`, `SMK37-Elite-V16.fwsc`) for the Workbench to restore.
+M-VAVE's hosted Workbench (`open.m-vave.com/smk37-workbench`, release directory
+`V01-fa2b726-07f2269d67d5`) links an offline Workbench per model. The Pro one,
+`pro/SMK37-Open-Source.html` (5,974,424 bytes, SHA-256
+`e68d25ff9282e52664c1ef8a78863575a320909312d22b1c7af2ee199691ec3c`), embeds `FM1_PACKAGE` as the
+FM1's does: product `SMK-37 Pro_8000001`, release V01, 492,084 bytes, SHA-256
 `09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b`, the hash it records
-(`hardware_validated: false`), with the stock `SMK-37 Pro_016` (V16, 705,252 bytes, the
-repository's `SMK37-Pro-V16.fwsc` byte for byte). fm1-emu boots the package on its SMK-37 panel to
-the same UNTITLED project as the FM1.
+(`hardware_validated: false`), with the stock `SMK-37 Pro_016` (V16, 705,252 bytes, the repository's
+`SMK37-Pro-V16.fwsc` byte for byte). fm1-emu boots the package on its SMK-37 panel to the same
+UNTITLED project as the FM1.
 
 | Test              | What happened                                                                                                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2462,9 +2468,11 @@ The Elite package was not run. This matches `smk37OpenProfile` and the SMK37 OPE
 AGENTS.md. The stock package shows that the SMK-37 has a V16 (`SMK-37 Pro_016`); the profile offers
 **Write to SMK-37…** on V015 alone, so V16 gets none until its own hardware run.
 
-Nothing here contradicts the profile or AGENTS.md. Two points for the Official Open track notice
-when it is next changed: HOME+SAVE on the FM1 undoes a dump that landed on one track, and a
-project load or power cycle drops an unsaved one.
+Nothing here contradicts the profile or AGENTS.md. Two notes above are updated in place: V14
+question 3 (the bank order) and the SMK37 OPEN identity paragraph, which predated the
+`official-open` family's SMK-37 names. Two points for the Official Open track notice, once a
+hardware run confirms them: HOME+SAVE undoes a dump that landed on one track, and a project load or
+power cycle drops an unsaved one.
 
 **How to repeat these.** As above, with `FM1_FLASH_TRACE=1`. Undo is
 `FM1_BENCH_KEYS='4000:HOME,4100:SAVE,4200:SAVE^,4300:HOME^'`, after a dump at 3000 ms. The remap
