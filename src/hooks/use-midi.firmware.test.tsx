@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { unpackDx7Voice } from '@/lib/dx7'
 import { makeDefaultFm1Effects, makeFm1EditorParameters } from '@/lib/fm1-effects'
@@ -11,6 +11,7 @@ import { midiActivity } from '@/lib/midi-activity'
 import { PatchEditorSession } from '@/lib/patch-editor-session'
 import { makeDemoVoices } from '@/lib/patch-library'
 import {
+  dx747EmulatorImage,
   dx747IdentityReply,
   feluccaIdentityReply,
   feluccaOrSloopIdentityReply,
@@ -38,6 +39,10 @@ vi.mock('@/lib/monitoring', () => ({ reportBankTransferFailure: vi.fn() }))
 const voice = makeDemoVoices()[0]
 /** The algorithm, 0–31, in DX7 voice parameter order. */
 const dx7AlgorithmParameter = 134
+
+// DX747's send loads its module on first use; loading it here keeps that real wait out of the
+// tests, whose timers are simulated.
+beforeAll(() => import('@/lib/dx747-part-send'))
 
 beforeEach(() => {
   // The identity query waits a second for each answer and a patch sent as parameter changes takes
@@ -355,7 +360,7 @@ describe('useMidi patch sends by firmware', () => {
   })
 
   it('sends a patch to DX747 as one single-voice dump on the note channel, and no bank', async () => {
-    const ports = makeFakeFm1Ports({ reply: dx747IdentityReply })
+    const ports = makeFakeFm1Ports({ dx747Image: dx747EmulatorImage(), reply: dx747IdentityReply })
     const { result } = await connect(ports)
 
     const sent = result.current.sendVoice(voice)
@@ -364,11 +369,13 @@ describe('useMidi patch sends by firmware', () => {
     await expect(sent).resolves.toBe(true)
     expect(ports.output.sendSysex).toHaveBeenCalledTimes(1)
     expect(ports.output.sendSysex.mock.calls[0][0]).toBe(0x43)
-    // Nothing but the identity query goes out as a short message: no Program Change, no effect.
-    expect(ports.output.send).toHaveBeenCalledTimes(identityQueries(ports.output).length)
+    // Nothing but the identity query and the part reads goes out: no Program Change, no effect.
+    expect(
+      ports.output.send.mock.calls.filter(([data]) => data[1] !== 0x7d && data[1] !== 0x00),
+    ).toEqual([])
     expect(logMessages(result)).toContainEqual([
       'out',
-      `Sent ${voice.name}. It is an unsaved edit of the part on that channel.`,
+      `Sent ${voice.name} to part 1 on channel 1, an unsaved edit.`,
     ])
 
     ports.output.sendSysex.mockClear()
@@ -380,7 +387,11 @@ describe('useMidi patch sends by firmware', () => {
   })
 
   it('sends a slot click and every editor edit to DX747 as dumps on the note channel, never channel 1', async () => {
-    const ports = makeFakeFm1Ports({ reply: dx747IdentityReply })
+    // Part 1 moved to channel 12, as in the emulator's run 4.
+    const ports = makeFakeFm1Ports({
+      dx747Image: dx747EmulatorImage().with(16, 12),
+      reply: dx747IdentityReply,
+    })
     const { result } = await connect(ports)
     act(() => result.current.setChannel(12))
     ports.output.sendSysex.mockClear()

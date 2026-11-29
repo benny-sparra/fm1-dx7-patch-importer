@@ -53,6 +53,7 @@ import { MidiTransferCancelledError, MidiTransferQueue } from '@/lib/midi-transf
 import { midiActivity } from '@/lib/midi-activity'
 import { MidiLogStore } from '@/lib/midi-log-store'
 import { defaultNoteVelocity } from '@/lib/note-velocity'
+import type { Dx747PartDelivery, sendVoiceToDx747Part } from '@/lib/dx747-part-send'
 import type { OfficialOpenTrackDelivery } from '@/lib/official-open-track-send'
 
 type WebMidiApi = (typeof import('webmidi'))['WebMidi']
@@ -111,11 +112,17 @@ const identityAttempts = 3
 type FirmwareIdentification = { firmware: Fm1Firmware; input: Input; output: Output }
 
 /**
- * The last patch sent to an Official Open track, held while its ports stay selected. `announce`
- * says whether a sent patch is confirmed with a notification, as a slot click's is and an editor's
- * live edit's is not.
+ * The last patch sent to an Official Open track or a DX747 part, held while its ports stay
+ * selected. `announce` says whether a sent patch is confirmed with a notification, as a slot
+ * click's is and an editor's live edit's is not.
  */
-type TrackDelivery = { announce: boolean; delivery: OfficialOpenTrackDelivery }
+type TrackDelivery = {
+  announce: boolean
+  delivery: Dx747PartDelivery | OfficialOpenTrackDelivery
+}
+
+/** What a send that reads the FM1 first takes: both `sendVoiceToOfficialOpenTrack` and DX747's. */
+type SendThroughRead = Parameters<typeof sendVoiceToDx747Part>[0]
 
 function firmwareLogMessage(firmware: Fm1Firmware) {
   switch (firmware.kind) {
@@ -245,9 +252,12 @@ export function useMidi() {
   const preferredInputId = useRef(readStoredValue(midiStorageKeys.inputId))
   const startupConnectionAttempted = useRef(false)
   const [trackDelivery, setTrackDelivery] = useState<TrackDelivery | null>(null)
-  // Aborted when the ports change or MIDI is switched off, so a read of Official Open's tracks
-  // belongs to the ports it started on.
+  // Aborted when the ports change or MIDI is switched off, so a read of Official Open's tracks or
+  // DX747's parts belongs to the ports it started on, and replaced at once, in the cleanup, so a
+  // child's effect that runs before this hook's own already sees the new ports' signal.
   const trackReads = useRef(new AbortController())
+  /** The signal of the ports in use, which names what DX747's reads have learned through them. */
+  const portReadSignal = useCallback(() => trackReads.current.signal, [])
 
   const midiSupport = getMidiSupport()
 
@@ -454,10 +464,10 @@ export function useMidi() {
   }, [effectChannel, firmware, selectedOutput, transferQueue])
 
   useEffect(() => {
-    const reads = new AbortController()
-    trackReads.current = reads
+    const reads = trackReads.current
     return () => {
       reads.abort()
+      trackReads.current = new AbortController()
       setTrackDelivery(null)
     }
   }, [selectedInput, selectedOutput])
@@ -631,13 +641,21 @@ export function useMidi() {
         return Promise.resolve(false)
       }
 
-      const { presetEffects, singleVoiceDumps, trackEngineRead } =
+      const { partStateRead, presetEffects, singleVoiceDumps, trackEngineRead } =
         resolveFirmwareProfile(firmware).capabilities
-      if (trackEngineRead) {
+      // DX747's part is checked before a slot click's dump and the editor's opening one; the
+      // editor's live edits trust that check (docs/dx747-parts-plan.md).
+      if (trackEngineRead || (partStateRead && announce)) {
         const signal = trackReads.current.signal
-        return import('@/lib/official-open-track-send')
-          .then((module) =>
-            module.sendVoiceToOfficialOpenTrack({
+        const sends: Promise<(options: SendThroughRead) => Promise<TrackDelivery['delivery']>> =
+          trackEngineRead
+            ? import('@/lib/official-open-track-send').then(
+                (module) => module.sendVoiceToOfficialOpenTrack,
+              )
+            : import('@/lib/dx747-part-send').then((module) => module.sendVoiceToDx747Part)
+        return sends
+          .then((send) =>
+            send({
               channel,
               input: selectedInput,
               log: (direction, message, data) => appendLog(makeLogEntry(direction, message, data)),
@@ -650,7 +668,11 @@ export function useMidi() {
           )
           .then((delivery) => {
             if (!signal.aborted) setTrackDelivery({ announce, delivery })
-            return delivery.type === 'sent'
+            return (
+              delivery.type === 'sent' ||
+              delivery.type === 'sent-to-part' ||
+              delivery.type === 'sent-unread'
+            )
           })
           .catch((caughtError) => {
             appendLog(failureEntry(caughtError, 'Patch transfer failed.'))
@@ -1093,6 +1115,7 @@ export function useMidi() {
     logStore,
     midiAccess,
     outputs,
+    portReadSignal,
     queueEffectOrder,
     sendBank,
     sendEffectDiagnosticControl,

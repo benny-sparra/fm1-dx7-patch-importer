@@ -807,3 +807,81 @@ test.describe('with an FM-1 on M-VAVE’s Official Open', () => {
     expect((await sentSysex(page)).filter((message) => message[2] === 0x10)).toEqual([])
   })
 })
+
+test.describe('with an FM-1 on DX747', () => {
+  // The fake answers DX747's part reads as DX747 0.1 did in fm1-emu on 2026-11-28: parts on
+  // channels 1–5, 7, and 8, and none on channel 6.
+  const isPartRead = (message: number[]) => message[0] === 0xf0 && message[1] === 0x7d
+
+  /** `request` as the emulator received it, with the token and checksum of `sent`. */
+  function withTokenOf(request: number[], sent: number[]) {
+    const body = [...request.slice(1, 6), sent[6], sent[7], ...request.slice(8, -2)]
+    return [0xf0, ...body, -body.reduce((sum, byte) => sum + byte, 0) & 0x7f, 0xf7]
+  }
+
+  async function connectOnChannel(page: Page, channel: number) {
+    await page.addInitScript((value) => {
+      localStorage.setItem('fm1-midi-channel', value)
+    }, String(channel))
+    await installFakeMidi(page, { firmware: 'dx747' })
+    await openLibrarian(page)
+    await switchMidiOn(page)
+    await expect(page.getByTitle(/^The FM1 runs DX747/)).toBeVisible()
+  }
+
+  test('reads the parts with exactly the approved requests, then sends to the part on the note channel', async ({
+    page,
+  }) => {
+    await connectOnChannel(page, 3)
+    await expect(page.getByText('Part 3 (PIANO 1)')).toBeVisible()
+
+    // HELLO, STATE_CRC, then the image: begin kind 5, six chunks, and cancel.
+    const reads = (await sentMidi(page)).filter(isPartRead)
+    const { dx747EmulatorExchanges: captured } =
+      await import('../src/test/dx747-emulator-replies.ts')
+    const expected = [
+      captured.hello,
+      captured.stateCrc,
+      captured.begin,
+      ...captured.chunks,
+      captured.cancel,
+    ].map(({ request }) => request)
+    expect(reads).toHaveLength(expected.length)
+    reads.forEach((sent, index) => expect(sent).toEqual(withTokenOf(expected[index], sent)))
+    expect(new Set(reads.map((sent) => sent[6] | (sent[7] << 7))).size).toBe(reads.length)
+
+    await clearSentMidi(page)
+    const slot = slotButtons(page).nth(2)
+    const name = (await slot.getAttribute('aria-label'))?.replace(/^Send A03 (.+) to FM1$/, '$1')
+    await slot.click()
+
+    await expect(page.getByText(`Sent “${name}” to part 3.`)).toBeVisible()
+    const [check, dump] = (await sentMidi(page)).filter(([status]) => status === 0xf0)
+    // The image is held, so only STATE_CRC goes before the dump on channel 3 (02).
+    expect(check).toEqual(withTokenOf(captured.stateCrc.request, check))
+    expect(dump).toHaveLength(singleVoiceDumpLength)
+    expect(dump.slice(0, 6)).toEqual([0xf0, 0x43, 0x02, 0x00, 0x01, 0x1b])
+    expect(String.fromCharCode(...dump.slice(151, 161)).trimEnd()).toBe(name)
+    const channelMessages = (await sentMidi(page)).filter(([status]) => status < 0xf0)
+    expect(channelMessages).toEqual([])
+  })
+
+  test('sends no dump to a channel no part has, and says how to fix it', async ({ page }) => {
+    await connectOnChannel(page, 6)
+    const notice = 'No part on channel 6'
+    await expect(page.getByText(notice)).toBeVisible()
+    await clearSentMidi(page)
+
+    await slotButtons(page).nth(2).click()
+
+    // The click checks the parts, finds none on channel 6, and sends nothing else.
+    await expect
+      .poll(async () => (await sentMidi(page)).filter(isPartRead).length)
+      .toBeGreaterThan(0)
+    await expect(page.getByText(notice)).toBeVisible()
+    const messages = await sentMidi(page)
+    expect(messages.every(isPartRead)).toBe(true)
+    expect(messages.map((message) => message[5])).not.toContain(1)
+    expect(messages.some((message) => message[1] === 0x43)).toBe(false)
+  })
+})

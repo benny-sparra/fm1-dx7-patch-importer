@@ -77,6 +77,11 @@ export type EffectControllerBase = 0 | 70
  * - `libraryBankRead`: Official Open's read of a bank of the DX7 library V14 added, the same
  *   commands with kind 4. Only a release that names itself V14 or later is offered it, so a
  *   community or development build, whose name carries no release, is not.
+ * - `partStateRead`: DX747's STATE_CRC and state image (commands 24, and 1, 2, and 6 with kind 5),
+ *   approved on 2026-11-28, which say which part, and which of its layers, the note channel
+ *   reaches (`src/lib/dx747-state.ts`). Where it is offered, a slot click's dump and the editor's
+ *   opening dump are sent only to a channel a part has, or when the read gets no answer. They
+ *   change nothing on the FM1.
  * - `selectedPresetWrite`: **Write to SMK-37…** may send one DX7 single-voice dump, which the
  *   SMK-37 saves over the preset selected on its synth screen for good. It cannot be told which
  *   preset (no Program Change or Bank Select reaches it) or read one back, so the user selects it
@@ -93,6 +98,7 @@ type FirmwareCapability =
   | 'liveEffectsRead'
   | 'multitimbral'
   | 'parameterChanges'
+  | 'partStateRead'
   | 'presetEffects'
   | 'presetRead'
   | 'presetWrite'
@@ -163,8 +169,9 @@ const familyProfiles: Record<Fm1Firmware['kind'], FamilyProfile> = {
   // and a Program Change loads a library voice the editor does not know. It takes parameter changes
   // on a part's channel too, but the editor's always go to channel 1, so each edit goes as the
   // whole voice on the note channel (docs/dx747-research.md, "Checked in an emulator"; not yet run
-  // on hardware).
-  dx747: { capabilities: { singleVoiceDumps: 0 } },
+  // on hardware). Its state image says which part a channel reaches, read with HELLO's sibling
+  // commands approved on 2026-11-28 (`src/lib/dx747-state.ts`).
+  dx747: { capabilities: { partStateRead: 0, singleVoiceDumps: 0 } },
   felucca: { capabilities: channelMessages },
   'fm1-va': {
     capabilities: {
@@ -278,6 +285,7 @@ export function resolveFirmwareProfile(firmware: Fm1Firmware): FirmwareProfile {
       liveEffectsRead: from(capabilities.liveEffectsRead),
       multitimbral: from(capabilities.multitimbral),
       parameterChanges: from(capabilities.parameterChanges),
+      partStateRead: from(capabilities.partStateRead),
       presetEffects: from(capabilities.presetEffects),
       presetRead: from(capabilities.presetRead),
       presetWrite: from(capabilities.presetWrite),

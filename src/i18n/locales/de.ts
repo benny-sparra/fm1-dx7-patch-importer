@@ -1686,6 +1686,18 @@ export default {
         'Die FX-Presets aus dieser Sicherung konnten nicht gespeichert werden, deshalb wurde deine Bibliothek nicht ersetzt und keine FX-Presets hinzugefügt. Die gespeicherten Bänke aus dieser Sicherung wurden zuerst hinzugefügt und bleiben erhalten.',
     },
   },
+  dx747Parts: {
+    line: 'Part {{part}} ({{name}})',
+    lineLayer: 'Part {{part}}, Layer {{layer}} von {{layers}} ({{name}})',
+    partHelp:
+      'Ein Sound, den du anklickst oder öffnest, geht an diesen Part auf Notenkanal {{channel}}, als ungespeicherte Änderung. Bei einem Part mit mehreren Layern ersetzt er den Layer, der auf dem FM1 gewählt ist; wähle dort einen anderen, um an ihn zu senden.',
+    noPart: 'Kein Part auf Kanal {{channel}}',
+    noPartHelp:
+      'Kein DX747-Part hat den Notenkanal {{channel}}, deshalb werden keine Sounds gesendet. Wähle in den MIDI-Einstellungen den Kanal eines Parts als Notenkanal, oder gib einem Part auf dem FM1 Kanal {{channel}}.',
+    helpLabel: 'DX747-Parts',
+    sent: '„{{name}}“ an Part {{part}} gesendet.',
+    sentLayer: '„{{name}}“ an Part {{part}}, Layer {{layer}} von {{layers}}, gesendet.',
+  },
   officialOpenTracks: {
     sent: '„{{name}}“ an Spur {{track}} gesendet. Speichere das Projekt auf dem FM1, um ihn zu behalten.',
     noTrack:

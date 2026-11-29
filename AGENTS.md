@@ -437,21 +437,22 @@ open everything an earlier release could have saved.
   from 000000 to 000999 only, so any other `FM-1_8` name is unidentified, since nothing says how a
   later DX747 will number itself. The identity carries no release, so the badge and the firmware
   setting show the name as reported, as FM-1+VA's do. Its profile lists `singleVoiceDumps` and
-  nothing else: a part is addressed by its own MIDI channel, and a dump on the note channel edits
-  that part's framed layer, as an unsaved edit and nothing when no part has that channel, which
-  the editor cannot see and says in a notice (the voice editor's `editor.dx747Notice`). DX747
+  `partStateRead` and nothing else: a part is addressed by its own MIDI channel, and a dump on the
+  note channel edits that part's framed layer, as an unsaved edit and nothing when no part has
+  that channel, which the part reads below show (the voice editor's `editor.dx747Notice` when they
+  cannot). DX747
   takes parameter changes on a part's channel too, but the editor's are always `F0 43 10`,
   channel 1, which reached part 1 or nothing whatever the note channel in the emulator run of
   2026-11-28 (`docs/dx747-research.md`, "Checked in an emulator"), so its profile leaves out
   `parameterChanges` and the voice editor sends each edit as the whole voice on the note channel,
-  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1** opens the
-  title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a Program
-  Change loads a library voice the editor does not know, so none is sent. The editor sends no new
-  message for it: none of DX747's own vendor commands (23–31) and no `F0 7D 46 4D` command
-  (`trackEngineRead` is not listed, so not even command 0) is sent, and they stay **Dangerous /
-  excluded** until the owner approves each here, as the next item does for the part reads. This is Likely, from DX747's source (v0.1 beta,
-  read 2026-11-06), and **Needs hardware test**: the runs listed in
-  `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
+  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1**
+  opens the title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a
+  Program Change loads a library voice the editor does not know, so none is sent. Of DX747's own
+  vendor commands (23–31) the editor sends only HELLO (23) and STATE_CRC (24), with the image read
+  of the next item; 25–31 and every other `F0 7D 46 4D` command (`trackEngineRead` is not listed,
+  so not even command 0) stay **Dangerous / excluded** until the owner approves each here. This
+  is Likely, from DX747's source (v0.1 beta, read 2026-11-06), and **Needs hardware test**: the
+  runs listed in `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
 - On DX747 the owner approved, on 2026-11-28, reading its parts, and nothing else of its protocol:
   command 23 (HELLO), command 24 (STATE_CRC), and the state image, command 1 with kind 5 and
   target 0, then command 2 for chunks of 64 bytes or fewer, then command 6. Each reads and changes
@@ -460,7 +461,37 @@ open everything an earlier release could have saved.
   them, through the transfer queue, one at a time with a new token each, and a read belongs to
   the ports it started on. The plan is `docs/dx747-parts-plan.md`. The scene list (30 op 0), the
   library bank read (kind 4), every write (25–29, 31), and scene recall stay **Dangerous /
-  excluded** until each is approved here.
+  excluded** until each is approved here. The framing stays private to
+  `src/lib/official-open-read.ts`, which exports for DX747 only `makeDx747ReadRequest`, building
+  HELLO, STATE_CRC, or the image read from a fixed table, so no exported function frames an
+  arbitrary command; `src/lib/dx747-state.ts` reads through it and `exchangeTransfer` and
+  `readTransferExport` (kind 5 never joins Official Open's `exportKinds`), parses HELLO
+  (`'D' 'X'`, protocol 1), STATE_CRC (size 346), and the version 1 image, and answers
+  `partOnChannel`. The profile's `partStateRead` (`dx747` from release 0) gates them. What reads
+  through a pair of ports learn belongs to those ports (`dx747HeldFor`, keyed by `useMidi`'s
+  `portReadSignal`, which `useMidi` replaces in the cleanup of its port effect, so a child's
+  effect already sees the new one): the image, by its own CRC-32, so an unchanged unit costs one
+  STATE_CRC, and whether the unit failed to answer, so a silent one costs the wait once. A port
+  change or MIDI going off starts again with HELLO. A slot click and the editor's opening send
+  (`sendVoice` with `announce`) read the parts in the same queue turn as the dump
+  (`src/lib/dx747-part-send.ts`, lazy): no part on the note channel sends nothing and says so; no
+  answer, or one this release cannot read, sends the dump as before; a part sends it and the
+  notification names the part and, for a layered part, the framed layer. An editor whose opening
+  send found no part stays local, so its edits send nothing, and any resend checks again; once a
+  send reached a part, live edits trust that check. `Dx747PartStatus`, mounted under the header as
+  `OfficialOpenTrackStatus` is and only where the profile lists `partStateRead`, says which part
+  the note channel reaches in one short line, "Part 8, layer 2 of 2 (PIANO 1)", or "No part on
+  channel 6", each with its explanation behind a help button that the eager layout passes in
+  (importing `HelpPopover` in the lazy status split it out of the entry, 722 B). It alone says
+  that no part has the channel; the editor's notice names the part and the patch it sent, or
+  falls back to `editor.dx747Notice`. Part wording comes only from `dx747PartText`. The status
+  reads, through `useDx747PartState`, on a note channel or port change, when the tab becomes
+  visible, and after each send, and never polls (the owner's decisions of 2026-11-28). The MIDI
+  log records an image read starting and ending, not each check or chunk; lazy code logs through
+  `MidiLogStore.log` rather than importing `@/lib/midi`, which split three chunks out of the
+  entry when the part status did. Its strings are in `src/i18n/locales/en-GB-dx747.ts`. Likely,
+  from the emulator's replies (committed as fixtures in `src/test/dx747-emulator-replies.ts`),
+  until a run on an FM1 running DX747.
 - Of FM-1+VA's own `F0 43 00 7D` commands, the editor may send only the preset read,
   `7D 10 <slot>` (`readFm1VaPreset` in `src/lib/fm1-va-preset-read.ts`, approved 2026-10-02),
   and only while the profile's `presetRead` allows it: FM-1+VA from `FM-1_079`, the release that

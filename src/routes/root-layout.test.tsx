@@ -32,6 +32,8 @@ const midi: ComponentProps<typeof RootLayout>['midi'] = {
   midiAccess: false,
   midiPanicCount: 0,
   outputs: [],
+  portReadSignal: () => new AbortController().signal,
+  queueEffectOrder: vi.fn(),
   selectedInputId: '',
   selectedOutputId: '',
   sendEffectDiagnosticControl: vi.fn(),

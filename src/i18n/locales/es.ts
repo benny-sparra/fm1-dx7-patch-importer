@@ -1661,6 +1661,18 @@ export default {
         'No se pudieron guardar los presets de FX de esta copia, así que tu biblioteca no se sustituyó y no se añadió ningún preset de FX. Los bancos guardados de esta copia se añadieron antes y se conservaron.',
     },
   },
+  dx747Parts: {
+    line: 'Parte {{part}} ({{name}})',
+    lineLayer: 'Parte {{part}}, capa {{layer}} de {{layers}} ({{name}})',
+    partHelp:
+      'Un sonido que pulsas o abres va a esta parte, en el canal de notas {{channel}}, como cambio sin guardar. En una parte con varias capas sustituye la capa seleccionada en el FM1; selecciona otra allí para enviarle el sonido.',
+    noPart: 'Ninguna parte en el canal {{channel}}',
+    noPartHelp:
+      'Ninguna parte de DX747 usa el canal de notas {{channel}}, así que los sonidos no se envían. Elige el canal de una parte como canal de notas en los ajustes MIDI, o da el canal {{channel}} a una parte en el FM1.',
+    helpLabel: 'Partes de DX747',
+    sent: 'Se envió “{{name}}” a la parte {{part}}.',
+    sentLayer: 'Se envió “{{name}}” a la parte {{part}}, capa {{layer}} de {{layers}}.',
+  },
   officialOpenTracks: {
     sent: 'Se envió “{{name}}” a la pista {{track}}. Guarda el proyecto en el FM1 para conservarlo.',
     noTrack:

@@ -20,6 +20,7 @@ import { KnobChoicesPanel } from '@/components/editor/knob-choices-panel'
 import { OperatorTable } from '@/components/editor/operator-table'
 import { PatchEditorHeader } from '@/components/editor/patch-editor-header'
 import { UnsavedEditorDialog } from '@/components/editor/unsaved-editor-dialog'
+import { dx747PartText } from '@/components/midi/dx747-part-text'
 import { MidiSysexWarning } from '@/components/midi/midi-sysex-warning'
 import { InfoNotice } from '@/components/ui/info-notice'
 import {
@@ -89,6 +90,7 @@ type PatchEditorPageProps = {
     | 'sendParameter'
     | 'sendVoice'
     | 'sysexAvailable'
+    | 'trackDelivery'
   >
   onBack: () => void
   onCopyOperator: (copied: CopiedOperator) => void
@@ -221,13 +223,28 @@ export function PatchEditorPage({
   // that the patch keeps is named, since the FM1 does not play it.
   const distortionType = parameters[FM1_VA_DISTORTION_TYPE_INDEX]
   const firmwareCapabilities = resolveFirmwareProfile(midi.firmware).capabilities
+  // DX747 puts the patch on the part on the note channel, which the send that opened the editor
+  // read (docs/dx747-parts-plan.md): the part, its layer, and the patch now on it, or, until it
+  // says or when it could not read, the general note. No part says so in the header's part status
+  // alone (`Dx747PartStatus`), so the message never shows in two places.
+  const dx747Notice = () => {
+    const { channel, trackDelivery } = midi
+    const delivery = trackDelivery?.delivery
+    if (delivery && 'channel' in delivery && delivery.channel === channel) {
+      if (delivery.type === 'no-part') return null
+      if (delivery.type === 'sent-to-part') {
+        return dx747PartText(t, 'line', delivery.part, delivery.name)
+      }
+    }
+    return t('editor.dx747Notice', { channel })
+  }
   // V16 puts the patch on the Voice selected on the FM1 and takes live edits only on channel 1, so
   // the editor says which Voice it reaches (docs/fm1-research.md, 2026-10-25).
   const showNotice = useInfoToast(
     canSync && firmwareCapabilities.selectedVoiceEdits
       ? t('editor.selectedVoiceNotice', { channel: midi.channel })
-      : canSync && midi.firmware.kind === 'dx747'
-        ? t('editor.dx747Notice', { channel: midi.channel })
+      : canSync && firmwareCapabilities.partStateRead
+        ? dx747Notice()
         : null,
   )
   // Effect controllers without effects that follow a preset: the FM1's one shared FX group (V16).
