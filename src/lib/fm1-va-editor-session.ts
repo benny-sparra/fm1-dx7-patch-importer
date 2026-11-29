@@ -36,8 +36,19 @@ import type { PatchSyncState } from '@/lib/patch-sync-coordinator'
 /** The MIDI connection the editor sends through, read afresh for every send. */
 export type Fm1VaEditorMidi = {
   sendEffectParameter: (controller: number, value: number) => boolean
+  /** A DX7 voice parameter change, for an engine whose fields some of them reach. */
+  sendParameter?: (parameter: number, value: number) => boolean
   sendSoundControl: (controller: number, value: number) => boolean
 }
+
+/**
+ * The DX7 parameter changes that take the FM1 from the version `from` to `to`, or to `to` from
+ * whatever it plays when `from` is `null`.
+ */
+export type Fm1VaParameterChanges = (
+  from: Uint8Array | null,
+  to: Uint8Array,
+) => readonly (readonly [parameter: number, value: number])[]
 
 export type Fm1VaEditorState = {
   history: EditorHistory
@@ -65,8 +76,9 @@ export function hasUnsavedFm1VaEdits(state: Fm1VaEditorState) {
  * engine whose rows it is given, and while live keeps the FM1's preset in step with them through
  * FM-1+VA's sound-setting controllers and the effect controllers. Each change sends only the
  * settings that differ from what the FM1 last got, so an edit, undo, compare, or revert all reach
- * it the same way. Rows without a controller, and the Envelope's switch, are heard only once the
- * patch is written to the FM1.
+ * it the same way. Given `parameterChanges`, it also sends the DX7 parameter changes those make of
+ * each change. Rows that neither reaches, and the Envelope's switch, are heard only once the patch
+ * is written to the FM1.
  */
 export class Fm1VaEditorSession<Id extends string> {
   private readonly getMidi: () => Fm1VaEditorMidi
@@ -75,6 +87,7 @@ export class Fm1VaEditorSession<Id extends string> {
   private readonly liveRows: readonly Fm1VaRow<Id>[]
   private readonly envelopeIndex: number | undefined
   private readonly envelopeRowIndexes: ReadonlySet<number>
+  private readonly parameterChanges: Fm1VaParameterChanges | undefined
   private active = true
   private gestureStart: EditorHistory | null = null
   private state: Fm1VaEditorState
@@ -83,8 +96,10 @@ export class Fm1VaEditorSession<Id extends string> {
     parameters: Uint8Array,
     getMidi: () => Fm1VaEditorMidi,
     rows: readonly Fm1VaRow<Id>[],
+    parameterChanges?: Fm1VaParameterChanges,
   ) {
     this.getMidi = getMidi
+    this.parameterChanges = parameterChanges
     this.rowsById = new Map(rows.map((row) => [row.id, row]))
     this.liveRows = rows.filter((row) => row.controller !== undefined)
     this.envelopeIndex = this.rowsById.get('envelope')?.index
@@ -315,6 +330,11 @@ export class Fm1VaEditorSession<Id extends string> {
         continue
       }
       midi.sendSoundControl(row.controller!, fm1VaRowControlValue(row, to[row.index]))
+    }
+    if (this.parameterChanges && midi.sendParameter) {
+      for (const [parameter, value] of this.parameterChanges(from, to)) {
+        midi.sendParameter(parameter, value)
+      }
     }
     for (let controller = 0; controller < FM1_EFFECT_PARAMETER_COUNT; controller += 1) {
       const index = resolveEffectEditorIndex(controller)

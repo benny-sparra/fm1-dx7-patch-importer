@@ -19,6 +19,7 @@ import {
   hasUnsavedFm1VaEdits,
 } from '@/lib/fm1-va-editor-session'
 import {
+  eightBitParameterChanges,
   eightBitRow,
   eightBitRows,
   makeEightBitEditorParameters,
@@ -294,5 +295,64 @@ describe('Fm1VaEditorSession on an 8-Bit preset', () => {
     expect(
       midi.sendSoundControl.mock.calls.map(([controller]) => controller).sort((a, b) => a - b),
     ).toEqual([70, 72, 73, 75])
+  })
+
+  describe('with parameter changes', () => {
+    function makeVoiceFieldSession({ sendsParameters = true } = {}) {
+      const voice = capturedEightBitVoice()
+      const record = capturedEightBitRecord()
+      const parameters = makeEightBitEditorParameters(voice, record, makeDefaultFm1Effects())
+      const midi = {
+        sendEffectParameter: vi.fn<(controller: number, value: number) => boolean>(() => true),
+        sendParameter: sendsParameters
+          ? vi.fn<(parameter: number, value: number) => boolean>(() => true)
+          : undefined,
+        sendSoundControl: vi.fn<(controller: number, value: number) => boolean>(() => true),
+      }
+      const session = new Fm1VaEditorSession(
+        parameters,
+        () => midi,
+        eightBitRows,
+        (from, to) => eightBitParameterChanges(voice, record, from, to),
+      )
+      return { midi, session }
+    }
+
+    it('sends every voice field as it goes live', () => {
+      const { midi, session } = makeVoiceFieldSession()
+      session.goLive()
+      expect(midi.sendParameter).toHaveBeenCalledWith(61, 95)
+      expect(midi.sendParameter!.mock.calls.length).toBeGreaterThan(100)
+    })
+
+    it('sends only the byte of the field an edit changed', () => {
+      const { midi, session } = makeVoiceFieldSession()
+      session.goLive()
+      midi.sendParameter!.mockClear()
+      session.setRow('bassLevel', 50)
+      expect(midi.sendParameter!.mock.calls).toEqual([[61, 50]])
+    })
+
+    it('sends the stored value back on undo', () => {
+      const { midi, session } = makeVoiceFieldSession()
+      session.goLive()
+      session.setRow('bassLevel', 50)
+      midi.sendParameter!.mockClear()
+      session.undo()
+      expect(midi.sendParameter!.mock.calls).toEqual([[61, 95]])
+    })
+
+    it('sends no parameter change while local', () => {
+      const { midi, session } = makeVoiceFieldSession()
+      session.setRow('bassLevel', 50)
+      expect(midi.sendParameter).not.toHaveBeenCalled()
+    })
+
+    it('still sends the effects where the MIDI connection sends no parameter changes', () => {
+      const { midi, session } = makeVoiceFieldSession({ sendsParameters: false })
+      session.goLive()
+      session.setRow('bassLevel', 50)
+      expect(midi.sendEffectParameter).toHaveBeenCalled()
+    })
   })
 })

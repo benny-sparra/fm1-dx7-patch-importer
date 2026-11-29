@@ -376,6 +376,8 @@ export default {
     initPatch: 'Initialisieren',
     initPatchHelp: 'Das leere 8-Bit-Preset des FM1. Effekte aus.',
     live: 'Hüllkurve, LFO und Effekte erklingen sofort. Alles andere hörst du, sobald der Sound auf den FM1 geschrieben ist.',
+    liveVoice:
+      'Die meisten Einstellungen erklingen sofort. Wave, Duty-Sequenz und Arpeggio jedes Parts sowie die Tonart hörst du, sobald der Sound auf den FM1 geschrieben ist.',
     noFirmware:
       'Live-Wiedergabe braucht die Firmware von Baud Girl ab FM-1_096 und eingeschaltetes MIDI. Bis dahin hörst du Änderungen, sobald der Sound auf den FM1 geschrieben ist.',
   },

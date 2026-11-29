@@ -373,6 +373,8 @@ export default {
     initPatch: 'Initialiser',
     initPatchHelp: 'Le preset 8-Bit vide du FM1 lui-même. Effets coupés.',
     live: 'L’enveloppe, le LFO et les effets jouent en direct. Le reste s’entend une fois le son écrit sur le FM1.',
+    liveVoice:
+      'La plupart des réglages jouent en direct. L’onde, la séquence de rapport cyclique et l’arpège de chaque partie, ainsi que la tonalité, s’entendent une fois le son écrit sur le FM1.',
     noFirmware:
       'Le direct demande le firmware de Baud Girl FM-1_096 ou plus récent et le MIDI activé. D’ici là, les modifications s’entendent une fois le son écrit sur le FM1.',
   },

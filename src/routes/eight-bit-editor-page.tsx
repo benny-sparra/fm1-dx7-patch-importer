@@ -70,6 +70,7 @@ import {
 import {
   eightBitFromEditorParameters,
   eightBitKeyChoice,
+  eightBitParameterChanges,
   eightBitRow,
   eightBitRows,
   eightBitShownKey,
@@ -122,6 +123,7 @@ type EightBitEditorPageProps = {
     | 'selectedInputId'
     | 'selectedOutputId'
     | 'sendEffectParameter'
+    | 'sendParameter'
     | 'sendProgramChange'
     | 'sysexAvailable'
   >
@@ -156,7 +158,9 @@ const userArpeggioEndShown = 31 - 12
  * library's copy, leaving every bit it does not set exactly as read. While the FM1 plays the
  * preset in its slot (banks A–D, read first to check it is an 8-Bit preset), the Envelope, LFO,
  * and effects are sent as they change, since no other controller reaches an 8-Bit preset; the rest
- * is heard once the patch is written to the FM1.
+ * is heard once the patch is written to the FM1. Where the profile offers
+ * `eightBitParameterChanges`, each voice field also goes as a DX7 parameter change, leaving only
+ * the record's fields to the write.
  */
 export function EightBitEditorPage({
   browserBackRef,
@@ -172,8 +176,11 @@ export function EightBitEditorPage({
   const formatStep = (step: number) => new Intl.NumberFormat(i18n.resolvedLanguage).format(step)
   const soundControl = useFm1VaSoundControl(midi)
   const reader = useFm1VaPresetReader(midi)
+  const sendsVoiceFields = resolveFirmwareProfile(midi.firmware).capabilities
+    .eightBitParameterChanges
   const sends = {
     sendEffectParameter: midi.sendEffectParameter,
+    sendParameter: sendsVoiceFields ? midi.sendParameter : undefined,
     sendSoundControl: soundControl.sendSoundControl,
   }
   const sendsRef = useRef(sends)
@@ -184,6 +191,7 @@ export function EightBitEditorPage({
         makeEightBitEditorParameters(voice, record, effects),
         () => sendsRef.current,
         eightBitRows,
+        (from, to) => eightBitParameterChanges(voice, record, from, to),
       ),
   )
   const state = useSyncExternalStore(editor.subscribe, editor.getState)
@@ -564,9 +572,11 @@ export function EightBitEditorPage({
     liveStatus === 'checking'
       ? null
       : t(
-          liveStatus === 'live' || liveStatus === 'noFirmware'
-            ? `eightBit.${liveStatus}`
-            : `virtualAnalog.${liveStatus}`,
+          liveStatus === 'live' && sendsVoiceFields
+            ? 'eightBit.liveVoice'
+            : liveStatus === 'live' || liveStatus === 'noFirmware'
+              ? `eightBit.${liveStatus}`
+              : `virtualAnalog.${liveStatus}`,
           { preset: presetNumber },
         ),
   )

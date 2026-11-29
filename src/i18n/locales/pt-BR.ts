@@ -364,6 +364,8 @@ export default {
     initPatch: 'Inicializar',
     initPatchHelp: 'O preset 8-Bit vazio do próprio FM1. Efeitos desligados.',
     live: 'O envelope, o LFO e os efeitos tocam ao vivo. O resto é ouvido quando o som é gravado no FM1.',
+    liveVoice:
+      'Quase todos os ajustes tocam ao vivo. A onda, a sequência de ciclo e o arpejo de cada parte, e a tonalidade, são ouvidos quando o som é gravado no FM1.',
     noFirmware:
       'O modo ao vivo exige o firmware da Baud Girl FM-1_096 ou posterior e o MIDI ligado. Até lá, as mudanças são ouvidas quando o som é gravado no FM1.',
   },

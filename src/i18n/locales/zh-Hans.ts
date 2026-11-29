@@ -315,6 +315,8 @@ export default {
     initPatch: '初始化音色',
     initPatchHelp: 'FM1 自带的空白 8-Bit 预设。效果关闭。',
     live: '包络、LFO 和效果会实时播放。其他设置要等音色写入 FM1 后才能听到。',
+    liveVoice:
+      '大多数设置会实时播放。各声部的波形、占空比序列和琶音，以及调，要等音色写入 FM1 后才能听到。',
     noFirmware:
       '实时播放需要 Baud Girl 固件 FM-1_096 或更高版本并打开 MIDI。在此之前，要等音色写入 FM1 后才能听到更改。',
   },
