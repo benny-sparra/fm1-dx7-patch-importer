@@ -31,6 +31,12 @@ const identityNameLength = 27
 const lastMvaveVersion = 19
 const lastFm1VaVersion = 899
 const communityVersions = { first: 700, last: 799 }
+/**
+ * CULTBOX, beatcult's groovebox, names every build and release `FM-1_333` (its `tools/build.py`,
+ * read 2026-11-29), inside FM-1+VA's range but far above FM-1+VA's releases, so it stays
+ * unidentified rather than being offered FM-1+VA's preset read and write.
+ */
+const cultboxIdentity = 'FM-1_333'
 const feluccaOrSloopIdentity = 'FM-1_900'
 
 /**
@@ -166,7 +172,7 @@ const donnerIdentity = 'POCKET FM_015'
 /**
  * The firmware an identity names. Only an FM1 name numbered as M-VAVE's own releases counts as
  * M-VAVE's firmware, only one numbered as FM-1+VA's counts as FM-1+VA, releases after the tested
- * one included but not the 700s community firmwares use, and only one in the 900s counts as Felucca, SLOOP included, but for FM Lab's 970s. DX747's one name counts as DX747, Official Open's
+ * one included but not the 700s community firmwares use or CULTBOX's FM-1_333, and only one in the 900s counts as Felucca, SLOOP included, but for FM Lab's 970s. DX747's one name counts as DX747, Official Open's
  * forms of name, its SMK-37 port's included, count as Official Open, the SMK-37's stock releases as the SMK-37, and Donner's POCKET FM_015 as
  * M-VAVE's. Any other
  * name is unidentified, so the editor assumes no firmware's behaviour.
@@ -177,6 +183,7 @@ export function classifyFm1Firmware(identity: string): Fm1Firmware {
   if (smk37Identity.test(identity)) return { identity, kind: 'smk37' }
   if (identity === donnerIdentity) return { identity, kind: 'mvave' }
   if (fmLabIdentity.test(identity)) return { identity, kind: 'fm-lab' }
+  if (identity === cultboxIdentity) return { identity, kind: 'unidentified' }
   const match = /^FM-1_(\d{3})$/.exec(identity)
   if (!match) return { identity, kind: 'unidentified' }
   const version = Number(match[1])

@@ -233,7 +233,7 @@ open everything an earlier release could have saved.
   firmware counts as unknown until the answer
   for the ports in use arrives. An answer holds only while its ports stay selected: WebMidi hands
   back the same port objects when a device returns, so forget the answer when a port goes away or
-  MIDI is switched off, rather than matching it by port identity. FM-1+VA is `FM-1_020` to `FM-1_899` but for the 700s, which community firmwares such as PERF-1 (`FM-1_700`) and FMER (`FM-1_736`) use and which stay unidentified, and Felucca, which names
+  MIDI is switched off, rather than matching it by port identity. FM-1+VA is `FM-1_020` to `FM-1_899` but for the 700s, which community firmwares such as PERF-1 (`FM-1_700`) and FMER (`FM-1_736`) use and which stay unidentified, and for CULTBOX's `FM-1_333`, which every CULTBOX release reports and which stays unidentified too, and Felucca, which names
   release X.Y `FM-1_9XY`, is `FM-1_900` to `FM-1_999` but for FM Lab's `FM-1_970` to `FM-1_979`. M-VAVE's Official Open is
   `FM-1_8` and six digits (`FM-1_8000012` is V12), `FM1_COMMUNITY_` and a number, or
   `FM1_OFFICIAL_OPEN`, the names its updater accepts; its SMK-37 port, SMK37 OPEN, is
