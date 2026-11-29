@@ -1157,6 +1157,7 @@ export default {
     firmware: 'Прошивка FM1',
     firmwareChecking: 'Перевірка…',
     firmwareUnidentified: 'Не ідентифікована',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1373,6 +1374,9 @@ export default {
     fm1VaBadgeLabel: 'Прошивка Baud Girl, {{release}}',
     fm1VaBadgeTitle:
       'На FM1 працює прошивка Baud Girl (FM-1+VA), {{release}}. Коли ви граєте патч, він надходить як незбережена зміна й не перезаписує пресет.',
+    donnerBadgeLabel: 'Прошивка Donner, {{release}}',
+    donnerBadgeTitle:
+      'На POCKET FM працює власна прошивка Donner, {{release}}, зібрана з V15 від M-VAVE. Коли ви граєте патч, він потрапляє в буфер редагування POCKET FM.',
     mvaveBadgeLabel: 'Прошивка M-VAVE, {{release}}',
     mvaveBadgeTitle:
       'На FM1 працює власна прошивка M-VAVE, {{release}}. Коли ви граєте патч, він потрапляє в буфер редагування FM1.',

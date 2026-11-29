@@ -252,6 +252,7 @@ export default {
     firmware: 'FM1 firmware',
     firmwareChecking: 'Checking…',
     firmwareUnidentified: 'Not identified',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -302,6 +303,9 @@ export default {
     fm1VaBadgeLabel: 'Baud Girl firmware, {{release}}',
     fm1VaBadgeTitle:
       'The FM1 runs Baud Girl’s firmware (FM-1+VA), {{release}}. Patches you play reach it as unsaved edits, so they never overwrite a preset.',
+    donnerBadgeLabel: 'Donner firmware, {{release}}',
+    donnerBadgeTitle:
+      'This POCKET FM runs Donner’s own firmware, {{release}}, built from M-VAVE’s V15. Patches you play go to its edit buffer.',
     mvaveBadgeLabel: 'M-VAVE firmware, {{release}}',
     mvaveBadgeTitle:
       'The FM1 runs M-VAVE’s own firmware, {{release}}. Patches you play go to its edit buffer.',

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { midiChannels, type MidiController } from '@/hooks/use-midi'
-import { fm1FirmwareRelease, mayBeSloop } from '@/lib/fm1-firmware'
+import { fm1FirmwareRelease, isDonnerFirmware, mayBeSloop } from '@/lib/fm1-firmware'
 import { resolveFirmwareProfile } from '@/lib/firmware-profile'
 import { useDismissableDetails } from '@/hooks/use-dismissable-details'
 import { localeNames, supportedLocales, type SupportedLocale } from '@/i18n/locale'
@@ -65,6 +65,12 @@ export function MidiConnectActions({ midi }: MidiConnectActionsProps) {
 // her name rather than FM-1+VA's, so her badge shows the name alone. SLOOP reports the name a
 // Felucca development build does, so that name shows both firmwares and no maker.
 const firmwareBadges = {
+  donner: {
+    label: 'midi.donnerBadgeLabel',
+    maker: 'DONNER',
+    product: 'POCKET FM',
+    title: 'midi.donnerBadgeTitle',
+  },
   dx747: {
     label: 'midi.dx747BadgeLabel',
     maker: 'DX747',
@@ -141,7 +147,14 @@ export function MidiFirmwareBadge({
     ) : null
   }
   const release = fm1FirmwareRelease(firmware)
-  const badge = firmwareBadges[mayBeSloop(firmware) ? 'feluccaOrSloop' : firmware.kind]
+  const badge =
+    firmwareBadges[
+      isDonnerFirmware(firmware)
+        ? 'donner'
+        : mayBeSloop(firmware)
+          ? 'feluccaOrSloop'
+          : firmware.kind
+    ]
   // M-VAVE's V16 plays eight Voices, which its badge names; earlier stock firmware has no such line.
   const title =
     firmware.kind === 'mvave' && resolveFirmwareProfile(firmware).capabilities.selectedVoiceEdits
@@ -191,7 +204,9 @@ function firmwareName(firmware: MidiController['firmware'], t: TFunction) {
     // The SMK-37's name holds its model, as in M-VAVE SMK-37 Pro_015.
     case 'mvave':
     case 'smk37':
-      return t('settings.firmwareMvave', { identity: firmware.identity })
+      return isDonnerFirmware(firmware)
+        ? t('settings.firmwareDonner', { identity: firmware.identity })
+        : t('settings.firmwareMvave', { identity: firmware.identity })
     case 'fm1-va':
       return t('settings.firmwareFm1Va', { identity: firmware.identity })
     case 'official-open':

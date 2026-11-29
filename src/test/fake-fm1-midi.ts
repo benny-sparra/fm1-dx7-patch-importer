@@ -64,6 +64,15 @@ export const officialOpenIdentityReply = Uint8Array.from([
 // whatever its release.
 export const dx747IdentityReply = Uint8Array.from(dx747EmulatorIdentityReply)
 
+// Not captured: built for POCKET FM_015, the name Donner's POCKET FM firmware holds
+// (docs/fm1-research.md, "Donner's POCKET FM"), packed as the replies above are. Its checksum byte is
+// a placeholder, since the editor does not check it.
+// prettier-ignore
+export const donnerIdentityReply = Uint8Array.from([
+  0xf0, 0x00, 0x32, 0x45, 0x58, 0x01, 0x00, 0x00, 0x28, 0x4f, 0x06, 0x2d, 0x2a, 0x44, 0x0a, 0x08,
+  0x23, 0x4d, 0x3e, 0x41, 0x09, 0x53, 0x06, ...Array<number>(17).fill(0), 0xf7,
+])
+
 export { smk37IdentityReply } from './smk37-identity'
 
 /**
