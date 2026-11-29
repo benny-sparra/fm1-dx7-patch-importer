@@ -1282,8 +1282,10 @@ nothing either.
 14-bit token the reply echoes, the payload packed seven bits at a time least significant bit first,
 and a checksum making bytes 1 to the checksum sum to 0 mod 128. The reply repeats the first eight
 bytes with bit 6 of the command set, then packs a status byte (0 for success, 64 + error otherwise)
-and its data the same way. An identical repeated request gets the stored reply rather than running
-again. A transfer left idle for 10 s is cancelled.
+and its data the same way. The FM1 keeps one reply per port, for the last request only: an exact
+repeat of that request gets the stored reply rather than running again, and any earlier request
+sent again runs again (the emulator run of 2026-11-28 below). A transfer left idle for 10 s is
+cancelled.
 
 | Cmd   | Payload                     | Does                                                                                                                                                                                  | Class                               |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
@@ -2187,13 +2189,18 @@ not read. This answers question 3 and question 4 below.
 Open questions:
 
 1. Does a dump on a remapped input channel reach the track or tracks the source says it does, and
-   does command 0 say which? A hardware run with a track's input channel changed on the FM1.
+   does command 0 say which? Answered in the emulator on 2026-11-28 (below): yes, to every track
+   not Off whose IN CH is the dump's channel, which may be another track, several, or none, and
+   command 0's reply does not change. **Likely** until a hardware run with a track's input channel
+   changed on the FM1.
 2. What does Program Change do on V14: select one of the 128 library voices for a track, or still
    one of the built-in sounds? Answered from the engine source on 2026-11-03 (below): a library
-   voice, on a DX7 track only. **Likely** until a hardware run, since the source is the browser
+   voice, on a DX7 track; the emulator run of 2026-11-28 agrees, and adds that a 303 track takes
+   it as its Wave. **Likely** until a hardware run, since the source is the browser
    engine's (open question 1 of the second reading).
-3. ~~Does a kind 4 read return the four banks' voices?~~ Yes, read 2026-10-20; whether the order is
-   the screen's is not checked.
+3. ~~Does a kind 4 read return the four banks' voices?~~ Yes, read 2026-10-20. Their order is the
+   screen's and Program Change's, bank _b_ holding programs 32_b_ to 32_b_ + 31 (**Likely, from
+   the emulator**, 2026-11-28, "Official Open: further emulator checks" below).
 4. ~~Does command 22 answer as the source says?~~ Yes, read 2026-10-20.
 
 #### Official Open after V14, and other sources (read 2026-11-03)
@@ -2208,7 +2215,9 @@ parameter locks and then, only when the track runs DX7: silences the track, sets
 `m[1] % 128`, clears its `modified` flag, loads the voice with `groove_fm_program`, and resets the
 track's FM controls (`web/engine/sound.c:739–752`). `groove_fm_program` (`app/fm_library.c:118`)
 takes the voice from the library bank `program / 32` when the user has saved one, and otherwise
-from the V15 factory voices (`groove_fm_factory`). On any other engine the program is ignored. While
+from the V15 factory voices (`groove_fm_factory`). This reading said that any other engine ignores
+the program; the emulator run of 2026-11-28 below found that a 303 track takes it as its Wave
+(_n_ & 1) and is marked EDITED, as the reading of 2026-10-16 said. While
 step recording on a Normal track, the step recorder takes a DX7 Program Change as a reset, as it
 does CC 120 and 123 (`web/engine/edit.c:205–206`). This is the browser engine's source; the device runs the same
 application through `libfm1_engine.a`, so it is **Likely** until a hardware run.
@@ -2247,9 +2256,11 @@ has run it for this project.
   `app/fm_library.c` differs, and takes its factory voices from `factory_dx7.inc` rather than
   fm1_open's `fm_factory.inc`; which voices those are was not compared.
 - **Identity.** `app/version.h` names release `V01` and two update products, `SMK-37 Pro_8000001`
-  and `SMK-37 Elite_8000001`. `classifyFm1Firmware` matches none of them, so the editor treats an
-  SMK-37 on it as unidentified firmware today. A family for it, or a device axis that keeps the
-  Official Open family, waits for a hardware run of the identity query (the plan's SMK-37 item 2).
+  and `SMK-37 Elite_8000001`. When this was read `classifyFm1Firmware` matched none of them; it
+  now gives them the `official-open` family on the `smk37` device (AGENTS.md, SMK37 OPEN), and the
+  Pro package answered the identity query with `SMK-37 Pro_8000001` in the emulator on 2026-11-28
+  (**Likely, from the emulator**, "Official Open: further emulator checks" below). A hardware run
+  of the identity query is still the plan's SMK-37 item 2.
 - **Track modes** are PROJECT, LIVE, and OFF rather than V14's Normal, Play, and Off. Input channels
   default to 1–7 for tracks 1–7 and 10 for track 8, as on the FM1, and tracks on one channel layer.
 - **MIDI.** USB and BLE input, DIN, USB, and BLE output; the Pro and Elite have no DIN input. Its
@@ -2257,6 +2268,220 @@ has run it for this project.
   in the source.
 - **Recovery** restores the SMK-37's own factory V016 package, dated 2026-08-12, and the firmware is
   specific to the Pro or the Elite.
+
+#### Official Open checked in an emulator (2026-11-28)
+
+Official Open V14 ran unchanged in [fm1-emu](https://github.com/joakimeriksson/fm1-emu) (MIT),
+which emulates the FM1 and runs its firmware packages: `master` at
+`3e94cf0170479ca49b8d6a2228c84d41cfb4cf0f` (2026-11-28), built with
+`cargo build --release -p fm1-emu -p fm1-live` (rustc 1.100.1). Every message below went to the
+emulator over its emulated USB cable, and nothing touched an FM1 or a MIDI port. Every result here
+is **Likely, from the emulator**, never Confirmed: a hardware run still comes before production
+behaviour depends on one, and nothing here approves sending a message to an FM1. No command 3–5,
+7, 8, or 12–14, no flash write, and no loader or OTA message was sent. The controller runs at 64
+and 127 were added on 2026-11-29.
+
+**The package.** The fm1_open repository publishes no `.fwsc`; its V14 release carries the
+Workbench, `FM1-Open-V14-Workbench.html` (SHA-256
+`4b3197fdb23d9922a122b72fd11cdf9100215cc9c812de381b0888662d59e6c8`, matching the release's
+`SHA256SUMS-V14`), which embeds the firmware as base64 in `FM1_PACKAGE.data`. Decoded, it is product
+`FM-1_8000014`, release V14, 492,084 bytes, SHA-256
+`7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6`, the hash the Workbench records
+for it (build id `de48badc331457a9fc978e595e4ac3c79869c280aefcf8d024fb80a1e0a0a283`; the Workbench
+marks it `hardware_validated: false`). V14 is the latest release; the later commit `4c7496da`
+(above) has no package. It boots to the overview with an UNTITLED project whose tracks run DX7, 303,
+PSG, PLUCK, SAMPLER, DX7, 303, and 808, and the USB device names itself `FM1 Community`. Each run
+starts from fresh flash, so every project slot is empty.
+
+**Method.** `fm1-live --fwsc FM-1_8000014.fwsc --usb --midi none --shot MS`, with `FM1_USB_SEND` for
+the messages, `FM1_BENCH_KEYS` for the panel, `FM1_DUMPRAM` for a RAM image, and `FM1_FLASH_TRACE=1`
+to count flash commands. Every message was built with the repository's own encoders
+(`makeOfficialOpenInfoRequest`, the builders in `official-open-read.ts`, `makeDx7SingleVoicePayload`
+with `makeYamahaSysexMessage`, `makeFm1ParameterPayload`, `makeFm1ProgramChangeMessage`,
+`makeFm1EffectControlMessage`), except the controller runs at 64 and 127, which are raw Control
+Change bytes because `makeFm1EffectControlMessage` refuses a value above its effect parameter's
+limit; the replies were read with `parseOfficialOpenReply`, `parseOfficialOpenInfoReply`, and
+`parseFm1IdentityReply`. The emulator is deterministic: two runs with nothing sent left
+byte-identical RAM, so each test was diffed against that baseline, and against a dropped dump on
+channel 8 to set aside USB buffers and counters. A controller's change reaches the project more than
+500 ms after it arrives, so each controller run read RAM 1.5 s after the message. Each test dump
+carried a distinct name (`OOEMU CH01`…), searched for in RAM. In RAM the working project's track
+presets start at `0x01C1DC20`, 223 bytes apiece, in the `.fm1t` layout above.
+
+| Test                                                          | What happened                                                                                                                                                                                                                                                                                                                                                                     | Confidence                |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Identity query                                                | `FM-1_8000014`; `classifyFm1Firmware` gives `official-open`                                                                                                                                                                                                                                                                                                                       | Likely, from the emulator |
+| Command 0                                                     | A 28-byte frame, status 0, 14 bytes: format 4, 16 slots, slot 0, size 4064, internal clock, engines `dx7 303 psg pluck sampler dx7 303 808`, which the screen shows. No flash command, and no change to the project or engine state; only USB buffers, the reply cache, and a counter move                                                                                        | Likely, from the emulator |
+| Dump on channel 1                                             | Track 1 (DX7) takes the 155 bytes exactly, with byte 155 set to 63, and its `modified` byte set: the screen shows the voice's name, EDITED, and the project's unsaved `*`. No reply, no flash command                                                                                                                                                                             | Likely, from the emulator |
+| Dump on channel 6                                             | Track 6, the default project's other DX7 track, takes it the same way                                                                                                                                                                                                                                                                                                             | Likely, from the emulator |
+| Dumps on channels 2–5, 7, and 10                              | Dropped silently: the tracks run 303, PSG, PLUCK, SAMPLER, 303, and 808. No reply, nothing changed                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Dumps on channels 8, 9, 11, and 16                            | Dropped silently: no track listens there                                                                                                                                                                                                                                                                                                                                          | Likely, from the emulator |
+| Track 1's IN CH set to 2 (SEQ, page 8/8 TRACK ROLE)           | A dump on channel 2 goes into track 1 (DX7), although command 0 still puts the 303 on channel 2's default track; a dump on channel 1 reaches no track                                                                                                                                                                                                                             | Likely, from the emulator |
+| Track 6's IN CH set to 1                                      | A dump on channel 1 goes into both track 1 and track 6, each marked EDITED; a dump on channel 6 reaches no track                                                                                                                                                                                                                                                                  | Likely, from the emulator |
+| Track 1's ROLE set to OFF                                     | A dump on channel 1 reaches no track, while command 0 still reports track 1 as DX7                                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Command 0 after a remap                                       | Byte for byte the reply it gave before: it reports neither input channels nor roles. The flash writes in these runs (73 flash commands at boot, 190 by the end) come from the panel's IN CH or ROLE change, which the firmware stores in its settings sector; the dumps and command 0 add none                                                                                    | Likely, from the emulator |
+| DX7 parameter changes (`F0 43 10 01 06 04`, `… 01 11 5A`)     | Dropped: no change to the project or the engine                                                                                                                                                                                                                                                                                                                                   | Likely, from the emulator |
+| Program Change on channel 1 (DX7)                             | Replaces track 1's voice with library voice _n_: program 5 is `Organ 2`, program 40 `GUITAR 3` (bank 1, voice 8), so the 128-voice library, not _n_ % 16. Stores `program` and leaves `modified` at 0 (no EDITED), but the project shows its unsaved `*`                                                                                                                          | Likely, from the emulator |
+| Program Change on channel 2 (303)                             | Sets the 303's `program` and Wave (`data[5]`) to _n_ & 1 (5 gives Sqr) and marks the track EDITED                                                                                                                                                                                                                                                                                 | Likely, from the emulator |
+| CC 70–93 at 0, 64, and 127, one at a time, channel 1 (DX7)    | Only CC 91 does anything: the reverb send, the low nibble of `data[209]`, set to the value ÷ 8 (64 gives 8, 127 gives 15), without EDITED. The other 23 change nothing in the project or the track's live state                                                                                                                                                                   | Likely, from the emulator |
+| The same, channel 2 (303)                                     | CC 74, 71, and 75 set Cutoff, Reso, and Decay (`data[0]`, `[1]`, `[3]`) to the value and mark the track EDITED (64 is their default, so it changes nothing); CC 91 sets the reverb send as on DX7; the other 20 change nothing                                                                                                                                                    | Likely, from the emulator |
+| The same, channel 3 (PSG)                                     | CC 72 sets RELEASE (`data[3]`) to the value and CC 74 sets NOISE (`data[1]`) to the value ÷ 4 (127 gives 31; 64 gives the default 16), each marking the track EDITED; CC 91 sets the reverb send; the other 21 change nothing                                                                                                                                                     | Likely, from the emulator |
+| Pan and modulation (CC 10, 1, 7, 11 at 127, channels 1 and 2) | None of CC 70–93 is pan or modulation. CC 10 is pan, held only in the track's live state, not the project, without EDITED. CC 1 is the 303's EnvMod, stored and EDITED; on the DX7 track it changed nothing in the project or the track's live state (its vibrato was not located). CC 7 stores the track's level in the project; CC 11 at 127 is its default and changed nothing | Likely, from the emulator |
+| CC 0–23 (V15's place), value 0, all 24                        | Channel 2 (303): `volume` 100 → 0, EnvMod and Slide to 0, track EDITED. Channel 1 (DX7): `volume` 100 → 0 in the project, without EDITED                                                                                                                                                                                                                                          | Likely, from the emulator |
+| Command 22                                                    | 22-byte frame, status 0, 9 bytes `1 128 4 1`, limit `0x0006D000` (446,464), mask 3                                                                                                                                                                                                                                                                                                | Likely, from the emulator |
+| Command 9, slots 0 and 15                                     | 25-byte frame, status 1, 12 bytes `EMPTY` padded with spaces                                                                                                                                                                                                                                                                                                                      | Likely, from the emulator |
+| Commands 1, 2, 6, kind 1, track 1                             | Command 1 answers size 156 (14-byte frame); chunks of 64, 64, and 28 bytes (85-, 85-, and 44-byte frames) give the 156 bytes at `data[0..155]` of track 1 exactly; command 6 answers status 0 with no data (12-byte frame)                                                                                                                                                        | Likely, from the emulator |
+| Kind 2, track 1                                               | Size 223; four chunks give the 223-byte preset exactly as in RAM, its `data` starting with kind 1's bytes                                                                                                                                                                                                                                                                         | Likely, from the emulator |
+| Kind 4, bank 1                                                | Size 4096; 64 chunks give 32 voices of 128 bytes, all 7-bit, named `GUITAR 1`, `DS GUITAR1`, `BASS 1`… The reads change nothing in the project and write no flash                                                                                                                                                                                                                 | Likely, from the emulator |
+| A repeated token                                              | The firmware keeps one reply per port, for the last request only. An exact repeat of the last request gets that reply, even after the 10-second idle timeout has cancelled the transfer. An earlier request sent again runs again: a chunk request repeated after a cancel, or a new token after the timeout, answers status 71 (64 + 7, no transfer)                             | Likely, from the emulator |
+
+**What contradicted the profile, AGENTS.md, or these notes.** The editor sends nothing new because
+of any of this. The notes and AGENTS.md are corrected in this change; the code change for the remap
+is left to decide.
+
+1. **A remapped input channel moves the dump, and command 0 cannot show it.** This answers V14
+   question 1 above, in the emulator. `officialOpenTrackForChannel` and AGENTS.md's dump rule
+   ("only after command 0 has shown that channel's track running DX7") hold only for the default
+   map and roles. After a remap a dump can land in a track other than the one the editor names,
+   land in several (overwriting a second track's unsaved voice the editor never mentions), or land
+   nowhere while the editor reports it sent; and the editor can refuse a channel whose remapped DX7
+   track would take it. No approved command reads roles or input channels. AGENTS.md's Official
+   Open bullet now carries the caveat, as its SMK37 OPEN bullet does. Still open: the track notice
+   and send result could name the channel and say that a track whose IN CH or ROLE was changed on
+   the FM1 may not be the one that takes the patch.
+2. **Program Change on a 303 track is not ignored.** Corrected in place in "Official Open after
+   V14" (2026-11-03) and its V14 question 2 above: a 303 track takes it as its Wave and is marked
+   EDITED. AGENTS.md now says a DX7 track takes it as library voice _n_ of 128. The profile already
+   leaves out `programChanges`, so the editor sends none.
+3. **The controllers edit the project, not just the mix.** AGENTS.md called the FX channel's
+   effect controllers "the volume, pan, and modulation of the track on that channel". At V15's
+   place, CC 0–23, CC 7 stores the track's level, CC 10 pans it, and CC 1 and 5 set a 303's EnvMod
+   and Slide; at V16's place, CC 70–93, CC 91 stores the reverb send and CC 71, 72, 74, and 75 set
+   a 303's or PSG's stored sound. An edit to a 303's or PSG's sound marks the track EDITED.
+   AGENTS.md is corrected; the profile's exclusion of `effectControllers` stands.
+4. **The reply cache holds one request.** Corrected in place in "Official Open: released source"
+   above, and in AGENTS.md: only the last request on a port gets its stored reply, and an older one
+   runs again. The editor's rule of a new token for every read is still right, and a retry with the
+   same token gets the stored reply (**Likely, from the emulator**).
+
+Nothing else contradicts the profile: command 0, the dump's track and channel rule with default
+channels, the dropped parameter changes, and every read's size and framing match it and
+`src/lib/official-open-read.ts`.
+
+**How to repeat it.** In a scratch directory: clone fm1-emu and run
+`cargo build --release -p fm1-emu -p fm1-live`; download the V14 release's Workbench and
+`SHA256SUMS-V14`, check the hash, and decode `FM1_PACKAGE.data` (base64) to a `.fwsc`, checking
+its SHA-256 against the package's `sha256`. Build the messages with the repository's encoders (a
+Node loader that maps `@/` to `src/` lets `node` run them), then run, for example,
+`FM1_USB_SEND='3000:<hex>;3500:<hex>' FM1_DUMPRAM=run.bin FM1_FLASH_TRACE=1 fm1-live --fwsc
+FM-1_8000014.fwsc --usb --midi none --shot 4000`, and diff `run.bin` against a run with nothing
+sent. The remap is `FM1_BENCH_KEYS='2000:SEQ,2100:SEQ^,2400:e1:+7,2800:e3:+1'` (SEQ, ALGORITHM to
+page 8/8, KNOB2 for IN CH; `1800:e0:+5` first selects track 6, and `e2:+2` sets ROLE to OFF).
+`work/panel.ppm` shows the screen.
+
+#### Official Open: further emulator checks (2026-11-28)
+
+The same emulator, package, and method as the subsection above, with the same rules: every result
+is **Likely, from the emulator**, never Confirmed, and nothing here approves sending a message to
+an FM1 or an SMK-37. Nothing touched an FM1, an SMK-37, or a MIDI port, and no command 3–5, 7, 8,
+or 12–14, flash write, or loader or OTA message was sent. Every run counted 73 flash commands at
+boot and none after, whatever was sent (190 where the IN CH remap stored its setting, as above).
+Source references are to the V14 development kit (`FM1-Open-V14-Development-Kit.zip`, which
+matches the release's `SHA256SUMS-V14`).
+
+**1. Undo after a dump.** The FM1's undo is HOME+SAVE (`app/screen.c`, `groove_edit_undo`): one
+snapshot of the whole project, which a second HOME+SAVE swaps back (redo). A dump goes to every
+track whose input channel matches (`app/transfer.c`), each through `groove_fm_import`
+(`web/engine/sound.c`), which takes the snapshot (`groove_edit_checkpoint`, operation
+`0x94000 + track`) before it writes that track.
+
+| Test                                                                                                       | What happened                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dump on channel 1, then HOME+SAVE                                                                          | Track 1 has `PIANO 1` back, all eight track presets byte for byte as before the dump, and the screen says UNDO / REDO APPLIED. A second HOME+SAVE puts the dump back                     |
+| HOME+SAVE with nothing done                                                                                | NOTHING TO UNDO / STOP REC FIRST, and nothing changes                                                                                                                                    |
+| Track 6 given its own voice (a dump on channel 6), its IN CH set to 1, a dump on channel 1, then HOME+SAVE | Both tracks take the dump. Undo gives track 6 its own voice back, but track 1 keeps the dump: its previous voice cannot be brought back. A second HOME+SAVE gives track 6 the dump again |
+
+So, in the emulator, a dump that lands on one track can be undone with HOME+SAVE, as long as nothing
+else that takes an undo step (a panel edit, another dump, a project load) comes first. A dump that
+lands on several tracks cannot be undone whole: each track takes its own snapshot, in track order,
+so the last one already holds the earlier tracks' new voices, and undo restores only the
+highest-numbered track. A voice a remap overwrote on a lower-numbered track is lost unless the
+project was saved.
+
+**2. Kind 4 bank order against the screen and Program Change.** Commands 1, 2, and 6 read all four
+library banks (kind 4, targets 0–3): each 4096 bytes in 64 chunks, all 7-bit, and the reads wrote
+no flash. With fresh flash they hold the built-in library: bank 0 `PIANO 1`, `ORGAN 1`,
+`SYN LEAD 1`… `SYN PAD 8`; bank 1 `GUITAR 1`… `SYN BASS8`; bank 2 `BRASS 1`… `VOICE 8`; bank 3
+`BOWOAN`, `BDWHOCARES`… `WHAT IF`. Program Change _n_ on channel 1 gave track 1 voice _n_ % 32 of
+bank _n_ / 32 at every boundary tried (0, 1, 31, 32, 63, 64, 95, 96, 127). The panel's voice
+browser, DX7 QUICK EDIT (EDIT on a DX7 track, the PRESETS knob), steps through the same 128 in the
+same order and wraps from 0 back to 127 (`WHAT IF`), since it sends the track a Program Change
+(`groove_control_edit`). In source, `groove_fm_program` and `groove_fm_library_read`
+(`app/fm_library.c`) both take voice _n_ % 32 of library bank _n_ / 32, falling back to the same
+factory voice, so a bank written to the library keeps that order too. This answers V14 open
+question 3's leftover: kind 4 target _b_ is programs 32_b_ to 32_b_ + 31, in the order the panel
+and Program Change use. The panel numbers the voice as the program plus one beside a fixed `/16`
+left from the 16-voice library, in two digits, so program 127 shows as `12/16`. (One scripted
+turn of 95 or more clicks did nothing in the emulator; the same turn split into smaller ones
+worked, so that is the bench script, not the firmware.)
+
+**3. A project load or a reboot after an unsaved dump.** Command 8 was not sent; both were done
+from the panel or by restarting the emulator.
+
+- HOME on the overview opens PRESETS, which loads a project as soon as one is selected, over
+  unsaved edits and without asking (`preset_load`, "HOME and the list load immediately, including
+  over unsaved edits"). Selecting factory preset 2, ACID ALLEY, after a dump on channel 1 replaced
+  the whole project, dump included: track 1 became the preset's 303. The load takes its own undo
+  step (`0x84000 + preset`; a user slot's is `0x82000 + slot`), so HOME+SAVE straight after brought
+  the dumped project back byte for byte. Selecting an empty user slot failed and kept the current
+  project, dump included. A user-slot load that succeeds also records the slot in the settings
+  sector, a flash write, so it was not run.
+- `fm1-live --flash FILE` keeps the emulated flash between runs. A dump on channel 1 in one run,
+  then a second run on the same file: track 1 booted as `PIANO 1`, and HOME+SAVE said NOTHING TO
+  UNDO, since boot starts with no undo history (`groove_edit_init`). The file was the same before
+  and after the second boot. Boot loads the project slot recorded in the settings sector
+  (`groove_project_poll`), here none, so the UNTITLED default.
+
+An unsaved dump survives neither a power cycle nor a project load, apart from the one undo step
+straight after the load; only the FM1's own project save keeps it.
+
+**4. SMK37 OPEN.** The `m-vave/smk37_open` repository has no GitHub release: its one commit,
+`b2d6bcbcd724adb13bcf85e44cfa16bb2c8153a8`, is the source, and `sdk/firmware/` holds only M-VAVE's
+stock SMK-37 packages (`SMK37-Pro-V16.fwsc`, `SMK37-Elite-V16.fwsc`) for the Workbench to restore.
+M-VAVE's hosted Workbench (`open.m-vave.com/smk37-workbench`, release directory
+`V01-fa2b726-07f2269d67d5`) links an offline Workbench per model. The Pro one,
+`pro/SMK37-Open-Source.html` (5,974,424 bytes, SHA-256
+`e68d25ff9282e52664c1ef8a78863575a320909312d22b1c7af2ee199691ec3c`), embeds `FM1_PACKAGE` as the
+FM1's does: product `SMK-37 Pro_8000001`, release V01, 492,084 bytes, SHA-256
+`09fc934630d9a3565966f533abeda6330abc4b6ed6801d746753383946cbb44b`, the hash it records
+(`hardware_validated: false`), with the stock `SMK-37 Pro_016` (V16, 705,252 bytes, the repository's
+`SMK37-Pro-V16.fwsc` byte for byte). fm1-emu boots the package on its SMK-37 panel to the same
+UNTITLED project as the FM1.
+
+| Test              | What happened                                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity query    | `SMK-37 Pro_8000001`; `classifyFm1Firmware` gives `official-open`                                                                                                                                          |
+| Command 0         | The same 28-byte reply as the FM1's V14: format 4, 16 slots, slot 0, size 4064, internal clock, engines `dx7 303 psg pluck sampler dx7 303 808`. No change to the project                                  |
+| Dump on channel 1 | Track 1 takes the 155 bytes exactly, byte 155 set to 63, `modified` set, and the screen shows EDITED; track 6, the other DX7 track, is unchanged. No reply, no flash command; command 0 after it unchanged |
+
+The Elite package was not run. This matches `smk37OpenProfile` and the SMK37 OPEN bullet in
+AGENTS.md. The stock package shows that the SMK-37 has a V16 (`SMK-37 Pro_016`); the profile offers
+**Write to SMK-37…** on V015 alone, so V16 gets none until its own hardware run.
+
+Nothing here contradicts the profile or AGENTS.md. Two notes above are updated in place: V14
+question 3 (the bank order) and the SMK37 OPEN identity paragraph, which predated the
+`official-open` family's SMK-37 names. Two points for the Official Open track notice, once a
+hardware run confirms them: HOME+SAVE undoes a dump that landed on one track, and a project load or
+power cycle drops an unsaved one.
+
+**How to repeat these.** As above, with `FM1_FLASH_TRACE=1`. Undo is
+`FM1_BENCH_KEYS='4000:HOME,4100:SAVE,4200:SAVE^,4300:HOME^'`, after a dump at 3000 ms. The remap
+for two tracks is `1800:e0:+5,2000:SEQ,2100:SEQ^,2400:e1:+7,2800:e3:-5`, with a dump on channel 6
+at 1500 ms first. The bank reads are commands 1, 2 × 64, and 6 for each target, 30 ms apart. The
+voice browser is `2500:EDIT,2600:EDIT^` and then `e6` turns of 32 clicks or fewer, 300 ms apart.
+The factory load is `3500:HOME,3600:HOME^,4000:e0:+1`, and `4000:e2:-1` in its place chooses the
+user slots. A reboot is two runs with the same `--flash FILE`. For SMK37 OPEN, decode
+`FM1_PACKAGE.data` from the offline Workbench and pass it to `--fwsc` the same way.
 
 ### M-VAVE's V16 stock firmware
 
@@ -3160,6 +3385,41 @@ the third, and the fourth; the run of 2026-10-25 the rest of the third, and the 
     which end is position 0? Does a write of the 27 bytes alone at `0x92` reorder the effects and
     last until power-off unless SAVE is pressed? The chain order, yes (question 12). Run sheet:
     [`hardware-runs/stock-v16-control-research-run-sheet.md`](hardware-runs/stock-v16-control-research-run-sheet.md).
+
+### Donner's POCKET FM (read 2026-11-29)
+
+Donner sells the FM1 as the **POCKET FM** (SKU EC7867, £99.99 in November 2026), in dark grey.
+Its product page and manual show the FM1's panel, rear jacks, specifications, and menus: 6
+operators and 32 algorithms, 12 voices, 128 presets in banks A–D, DX7 bank import that asks for
+the bank on the FM1, USB and Bluetooth MIDI, and a 3.5 mm MIDI in. The manual describes one sound
+at a time, with **Note Channel** and **Effect Channel** on Globe page 1 and the six effects
+reorderable with SEL, as on M-VAVE's V15. It names no firmware version and lists no controller
+numbers.
+
+Donner's updater package (`MAC.zip` and `WINDOWS.zip`, dated 2026-11-18, from the product page's
+Download tab) holds M-VAVE's M-UPGRADE, a guide, and two images. Read on 2026-11-29 with the
+user's approval; nothing was sent to a device, the updater was not run, and the images stay
+outside the repository.
+
+- **`FM-1.fwsc`** (718,196 bytes, SHA-256 `d017fb65…5d5`) is byte for byte M-VAVE's
+  `FM-1_016.fwsc`. Donner's guide installs it before any community firmware and restores it on
+  the way back to Donner's own, so a POCKET FM can run M-VAVE's V16 and then answers `FM-1_016`.
+- **`POCKET FM_015.fwsc`** (699,988 bytes, SHA-256 `3b7a3dbb…396e`) is Donner's own firmware,
+  "DONNER 015" in its guide. It decrypts with the SFC cipher and key of the V16 reading below, which
+  gives `FM-1_015` and `FM-1_016` from M-VAVE's own images. **Likely:**
+  - The image holds the name **`POCKET FM_015`** where M-VAVE's V15 holds `FM-1_015`, so it
+    answers the identity query with that name.
+  - Its readable strings, every menu, prompt, and task name, match V15's exactly apart from that
+    name. About a third of its 16-byte blocks match V15's in order, as a fresh build of the same
+    code would, so it is V15 built under Donner's name. It was not disassembled.
+  - It holds no USB name of its own, as V15 holds none, so macOS should list it as
+    `USB Composite Device`, as it does the FM1.
+
+**Editor rule.** `POCKET FM_015` counts as M-VAVE's firmware at release 15
+(`classifyFm1Firmware`), so the POCKET FM gets V15's profile. The badge and the firmware setting
+name Donner, and analytics records the family `mvave`. Any other `POCKET FM_` name stays
+unidentified until its image is read, so no V16 behaviour is assumed for a later Donner release.
+**Needs hardware test:** no POCKET FM has answered the editor yet.
 
 ### M-VAVE SMK-37 Pro stock firmware (run 2026-11-03)
 

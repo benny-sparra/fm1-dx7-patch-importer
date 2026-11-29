@@ -5,10 +5,12 @@ import {
   fm1Device,
   fm1FirmwareRelease,
   fm1IdentityQuery,
+  isDonnerFirmware,
   mayBeSloop,
   parseFm1IdentityReply,
 } from '@/lib/fm1-firmware'
 import {
+  donnerIdentityReply,
   feluccaIdentityReply,
   fm1VaIdentityReply,
   mvaveIdentityReply,
@@ -50,6 +52,11 @@ describe('parseFm1IdentityReply', () => {
     expect(parseFm1IdentityReply(smk37IdentityReply)).toBe('SMK-37 Pro_015')
   })
 
+  it('reads the name Donner’s POCKET FM firmware holds, with a space before its underscore', () => {
+    expect(donnerIdentityReply).toHaveLength(41)
+    expect(parseFm1IdentityReply(donnerIdentityReply)).toBe('POCKET FM_015')
+  })
+
   it('rejects a reply whose block does not declare a 27-byte name field', () => {
     const damaged = Uint8Array.from(mvaveIdentityReply)
     damaged[5] = 0x00
@@ -79,6 +86,19 @@ describe('classifyFm1Firmware', () => {
   it('counts FM-1_019 and below as M-VAVE firmware', () => {
     expect(classifyFm1Firmware('FM-1_015')).toEqual({ identity: 'FM-1_015', kind: 'mvave' })
     expect(classifyFm1Firmware('FM-1_019')).toEqual({ identity: 'FM-1_019', kind: 'mvave' })
+  })
+
+  it('counts Donner’s POCKET FM_015, M-VAVE’s V15 under Donner’s name, as M-VAVE firmware', () => {
+    expect(classifyFm1Firmware('POCKET FM_015')).toEqual({
+      identity: 'POCKET FM_015',
+      kind: 'mvave',
+    })
+  })
+
+  it('leaves a Donner release it has not read unidentified, so no V16 behaviour is assumed', () => {
+    for (const identity of ['POCKET FM_014', 'POCKET FM_016', 'POCKET FM_100']) {
+      expect(classifyFm1Firmware(identity)).toEqual({ identity, kind: 'unidentified' })
+    }
   })
 
   it('counts FM-1_020 to FM-1_899 as FM-1+VA, including releases after the tested one', () => {
@@ -216,6 +236,10 @@ describe('fm1FirmwareRelease', () => {
     expect(fm1FirmwareRelease({ identity: 'FM-1_009', kind: 'mvave' })).toBe('V9')
   })
 
+  it('names Donner’s release by its number, as Donner does', () => {
+    expect(fm1FirmwareRelease({ identity: 'POCKET FM_015', kind: 'mvave' })).toBe('015')
+  })
+
   it('names an Official Open release as M-VAVE numbers it, and other builds by their name', () => {
     expect(fm1FirmwareRelease({ identity: 'FM-1_8000012', kind: 'official-open' })).toBe('V12')
     expect(fm1FirmwareRelease({ identity: 'FM-1_8000013', kind: 'official-open' })).toBe('V13')
@@ -301,5 +325,17 @@ describe('fm1Device', () => {
     }
     expect(fm1Device({ kind: 'checking' })).toBe('fm1')
     expect(fm1Device({ kind: 'unidentified' })).toBe('fm1')
+  })
+})
+
+describe('isDonnerFirmware', () => {
+  it('tells Donner’s build of M-VAVE’s firmware from M-VAVE’s own', () => {
+    expect(isDonnerFirmware(classifyFm1Firmware('POCKET FM_015'))).toBe(true)
+    expect(isDonnerFirmware(classifyFm1Firmware('FM-1_015'))).toBe(false)
+    expect(isDonnerFirmware(classifyFm1Firmware('POCKET FM_016'))).toBe(false)
+  })
+
+  it('treats the POCKET FM as an FM1, the hardware it is', () => {
+    expect(fm1Device(classifyFm1Firmware('POCKET FM_015'))).toBe('fm1')
   })
 })

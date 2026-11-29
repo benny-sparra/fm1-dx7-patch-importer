@@ -1,7 +1,8 @@
 # DX747: knowing which part a patch reaches (plan, 2026-11-28)
 
-> Status: plan. The reads below were approved by the owner on 2026-11-28 (AGENTS.md, "MIDI").
-> Nothing is built yet. Background: [`dx747-research.md`](dx747-research.md), especially "Checked
+> Status: sections 1–4 built (2026-11-28), from the emulator's replies; **Likely** until a run on
+> an FM1 running DX747. The reads below were approved by the owner on 2026-11-28 (AGENTS.md,
+> "MIDI"). Background: [`dx747-research.md`](dx747-research.md), especially "Checked
 > in an emulator (2026-11-28)".
 
 ## The problem
@@ -67,8 +68,15 @@ inside the same queue turn as the dump, so a second click cannot land between th
 5. A part: send the dump. The notification names the part and, for a layered part, the layer:
    "Sent PIANO 1 to part 3, layer 2 of 3."
 
-The voice editor checks once as it opens. Live edits trust that check rather than reading before
-every gesture's dump, so editing stays as quick as it is now.
+The voice editor checks once as it opens. Once that send has reached a part, live edits trust the
+check rather than reading before every gesture's dump, so editing stays as quick as it is now.
+When it found no part, the editor stays local: its edits send nothing, and a resend, such as the
+editor syncing again, is an opening send that checks the parts again (built 2026-11-29, safer than
+trusting a check that found nothing; `use-midi.dx747.test.tsx` covers it).
+
+What reads learn belongs to the ports they went through: a port change or MIDI going off starts
+again with HELLO, and a unit that does not answer costs the wait for its answer once for those
+ports, after which a send goes as today at once.
 
 A new token for every request, and the read belongs to the ports it started on: a port change,
 MIDI switched off, or unmount cancels it (AGENTS.md).
@@ -76,7 +84,9 @@ MIDI switched off, or unmount cancels it (AGENTS.md).
 ### 3. Showing the part
 
 - The editor's `editor.dx747Notice` becomes the part it edits: "Part 3, layer 2 of 3 (PIANO 1)",
-  or the no-part notice. One short line, with the explanation behind its help.
+  naming the patch it sent. One short line. The no-part notice shows only in the status below,
+  so the message is never in two places (built: "No part on channel 6", with the explanation and
+  the fix behind its help button, as the part line's is).
 - A small status under the header, mounted lazily as `OfficialOpenTrackStatus` is, says which
   part the note channel reaches. It refreshes when the note channel or ports change, when the tab
   becomes visible again, and after each send. It does not poll.

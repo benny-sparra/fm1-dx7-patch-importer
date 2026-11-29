@@ -978,6 +978,7 @@ export default {
     firmware: 'FM1 固件',
     firmwareChecking: '正在检查…',
     firmwareUnidentified: '未识别',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1191,6 +1192,9 @@ export default {
     fm1VaBadgeLabel: 'Baud Girl 固件，{{release}}',
     fm1VaBadgeTitle:
       'FM1 运行的是 Baud Girl 的固件（FM-1+VA，{{release}}）。你试听的音色会作为未保存的编辑发送，绝不会覆盖预设。',
+    donnerBadgeLabel: 'Donner 固件，{{release}}',
+    donnerBadgeTitle:
+      'POCKET FM 运行的是 Donner 原厂固件（{{release}}），基于 M-VAVE 的 V15。你试听的音色会进入它的编辑缓冲区。',
     mvaveBadgeLabel: 'M-VAVE 固件，{{release}}',
     mvaveBadgeTitle:
       'FM1 运行的是 M-VAVE 原厂固件（{{release}}）。你试听的音色会进入它的编辑缓冲区。',
@@ -1494,6 +1498,18 @@ export default {
       restoreFxFailedBanksKept:
         '无法保存此备份中的 FX 预设，因此资料库未被替换，也没有添加任何 FX 预设。此备份中已保存的音色库已先行添加并保留。',
     },
+  },
+  dx747Parts: {
+    line: '声部 {{part}}（{{name}}）',
+    lineLayer: '声部 {{part}}，第 {{layer}} 层，共 {{layers}} 层（{{name}}）',
+    partHelp:
+      '你点击或打开的音色会发送到音符通道 {{channel}} 上的这个声部，作为未保存的编辑。对于有多个层的声部，它会替换 FM1 上选中的层；在 FM1 上选中另一层即可发送到该层。',
+    noPart: '通道 {{channel}} 上没有声部',
+    noPartHelp:
+      'DX747 没有声部使用音符通道 {{channel}}，因此不会发送音色。请在 MIDI 设置中选择某个声部的通道作为音符通道，或在 FM1 上为某个声部指定通道 {{channel}}。',
+    helpLabel: 'DX747 声部',
+    sent: '已将“{{name}}”发送到声部 {{part}}。',
+    sentLayer: '已将“{{name}}”发送到声部 {{part}} 的第 {{layer}} 层（共 {{layers}} 层）。',
   },
   officialOpenTracks: {
     sent: '已将“{{name}}”发送到音轨 {{track}}。请在 FM1 上保存工程以保留它。',

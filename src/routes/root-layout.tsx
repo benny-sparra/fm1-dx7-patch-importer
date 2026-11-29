@@ -23,6 +23,7 @@ import { FxHardwareProbe } from '@/components/midi/fx-hardware-probe'
 import type { Fm1VaPresetProbe as PresetProbe } from '@/components/midi/fm1-va-preset-probe'
 import { NoteChannelSelect } from '@/components/midi/note-channel-select'
 import { MidiPanicButton } from '@/components/midi/midi-panic-button'
+import type { Dx747PartStatus as PartStatus } from '@/components/midi/dx747-part-status'
 import type { OfficialOpenTrackStatus as TrackStatus } from '@/components/midi/official-open-track-status'
 import { PianoKeyboard } from '@/components/midi/piano-keyboard'
 import { Dx7BankSourcesDialog } from '@/components/patches/dx7-bank-sources-dialog'
@@ -38,6 +39,7 @@ import { degauss } from '@/lib/degauss'
 import { resolveFirmwareProfile } from '@/lib/firmware-profile'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { Fm1ColorwayPicker } from '@/components/ui/fm1-colorway-picker'
+import { HelpPopover } from '@/components/ui/help-popover'
 
 // Development builds alone load the preset probe. Importing it statically gave the entry a path
 // to the preset read, so the bundler kept that code in the entry once the FM-1+VA import dialog
@@ -67,6 +69,18 @@ const OfficialOpenTrackStatus = lazy(() =>
   })),
 )
 
+// Only an FM1 on DX747, where a patch goes to a part, loads what it says about the parts.
+const Dx747PartStatus = lazy(() =>
+  import('@/components/midi/dx747-part-status').then((module) => ({
+    default: module.Dx747PartStatus,
+  })),
+)
+
+// The DX747 part status's help button, rendered here because the page already holds HelpPopover.
+function dx747Help(label: string, text: string) {
+  return <HelpPopover label={label} text={text} />
+}
+
 // The intro marks the words that open the bank sources as <link>…</link>, so each language puts
 // the link where its own sentence needs it.
 function splitIntroLink(intro: string) {
@@ -90,6 +104,7 @@ type RootLayoutProps = {
     ComponentProps<typeof PianoKeyboard>['midi'] &
     ComponentProps<typeof PresetProbe>['midi'] &
     ComponentProps<typeof TrackStatus>['midi'] &
+    ComponentProps<typeof PartStatus>['midi'] &
     Pick<MidiController, 'logStore' | 'midiAccess' | 'sendEffectDiagnosticControl'>
 }
 
@@ -303,6 +318,13 @@ export function RootLayout({ children, compact = false, midi }: RootLayoutProps)
             <ErrorBoundary>
               <Suspense fallback={null}>
                 <OfficialOpenTrackStatus midi={midi} smk37={isSmk37} />
+              </Suspense>
+            </ErrorBoundary>
+          ) : null}
+          {resolveFirmwareProfile(midi.firmware).capabilities.partStateRead ? (
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                <Dx747PartStatus help={dx747Help} midi={midi} />
               </Suspense>
             </ErrorBoundary>
           ) : null}

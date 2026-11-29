@@ -1157,6 +1157,7 @@ export default {
     firmware: 'Прошивка FM1',
     firmwareChecking: 'Перевірка…',
     firmwareUnidentified: 'Не ідентифікована',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1373,6 +1374,9 @@ export default {
     fm1VaBadgeLabel: 'Прошивка Baud Girl, {{release}}',
     fm1VaBadgeTitle:
       'На FM1 працює прошивка Baud Girl (FM-1+VA), {{release}}. Коли ви граєте патч, він надходить як незбережена зміна й не перезаписує пресет.',
+    donnerBadgeLabel: 'Прошивка Donner, {{release}}',
+    donnerBadgeTitle:
+      'На POCKET FM працює власна прошивка Donner, {{release}}, зібрана з V15 від M-VAVE. Коли ви граєте патч, він потрапляє в буфер редагування POCKET FM.',
     mvaveBadgeLabel: 'Прошивка M-VAVE, {{release}}',
     mvaveBadgeTitle:
       'На FM1 працює власна прошивка M-VAVE, {{release}}. Коли ви граєте патч, він потрапляє в буфер редагування FM1.',
@@ -1729,6 +1733,18 @@ export default {
       restoreFxFailedBanksKept:
         'Не вдалося зберегти пресети FX із цієї резервної копії, тому вашу бібліотеку не замінено і жодного пресета FX не додано. Збережені банки з цієї резервної копії було додано раніше, і їх збережено.',
     },
+  },
+  dx747Parts: {
+    line: 'Партія {{part}} ({{name}})',
+    lineLayer: 'Партія {{part}}, шар {{layer}} з {{layers}} ({{name}})',
+    partHelp:
+      'Патч, який ви натискаєте або відкриваєте, потрапляє на цю партію на каналі нот {{channel}} як незбережена зміна. У партії з кількома шарами він замінює шар, вибраний на FM1; виберіть там інший, щоб надіслати на нього.',
+    noPart: 'Немає партії на каналі {{channel}}',
+    noPartHelp:
+      'Жодна партія DX747 не має каналу нот {{channel}}, тому патчі не надсилаються. Оберіть канал партії як канал нот у налаштуваннях MIDI або призначте партії канал {{channel}} на FM1.',
+    helpLabel: 'Партії DX747',
+    sent: '«{{name}}» надіслано на партію {{part}}.',
+    sentLayer: '«{{name}}» надіслано на партію {{part}}, шар {{layer}} з {{layers}}.',
   },
   officialOpenTracks: {
     sent: '«{{name}}» надіслано на доріжку {{track}}. Збережіть проєкт на FM1, щоб не втратити його.',

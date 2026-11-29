@@ -146,16 +146,26 @@ export function parseFm1IdentityReply(message: Uint8Array | readonly number[]) {
 }
 
 /**
+ * Donner's POCKET FM is the FM1 under Donner's name. Its own firmware names itself
+ * `POCKET FM_015`, and is M-VAVE's V15 built under that name (docs/fm1-research.md, "Donner's
+ * POCKET FM"), so it counts as M-VAVE's firmware at release 15. Only that release has been read:
+ * a later one stays unidentified until its image is, so no V16 behaviour is assumed for it.
+ */
+const donnerIdentity = 'POCKET FM_015'
+
+/**
  * The firmware an identity names. Only an FM1 name numbered as M-VAVE's own releases counts as
  * M-VAVE's firmware, only one numbered as FM-1+VA's counts as FM-1+VA, releases after the tested
  * one included but not the 700s community firmwares use, and only one in the 900s counts as Felucca, SLOOP included. DX747's one name counts as DX747, Official Open's
- * forms of name, its SMK-37 port's included, count as Official Open, and the SMK-37's stock releases as the SMK-37. Any other
+ * forms of name, its SMK-37 port's included, count as Official Open, the SMK-37's stock releases as the SMK-37, and Donner's POCKET FM_015 as
+ * M-VAVE's. Any other
  * name is unidentified, so the editor assumes no firmware's behaviour.
  */
 export function classifyFm1Firmware(identity: string): Fm1Firmware {
   if (identity === dx747Identity) return { identity, kind: 'dx747' }
   if (officialOpenIdentity.test(identity)) return { identity, kind: 'official-open' }
   if (smk37Identity.test(identity)) return { identity, kind: 'smk37' }
+  if (identity === donnerIdentity) return { identity, kind: 'mvave' }
   const match = /^FM-1_(\d{3})$/.exec(identity)
   if (!match) return { identity, kind: 'unidentified' }
   const version = Number(match[1])
@@ -164,6 +174,11 @@ export function classifyFm1Firmware(identity: string): Fm1Firmware {
     return { identity, kind: 'unidentified' }
   }
   return { identity, kind: version <= lastFm1VaVersion ? 'fm1-va' : 'felucca' }
+}
+
+/** Whether the FM1 is Donner's POCKET FM on Donner's own build of M-VAVE's firmware. */
+export function isDonnerFirmware(firmware: Fm1Firmware) {
+  return firmware.kind === 'mvave' && firmware.identity === donnerIdentity
 }
 
 /**
@@ -176,11 +191,13 @@ export function mayBeSloop(firmware: Fm1Firmware) {
 
 /**
  * The release as its maker names it. M-VAVE calls `FM-1_015` V15 and `FM-1_8000012` Official Open
- * V12, as `SMK-37 Pro_8000001` is SMK37 OPEN V1, the SMK-37's `SMK-37 Pro_015` is its V15, and Felucca calls `FM-1_908` 0.8, while FM-1+VA's releases, Official Open's community and
+ * V12, as `SMK-37 Pro_8000001` is SMK37 OPEN V1, the SMK-37's `SMK-37 Pro_015` is its V15, and Felucca calls `FM-1_908` 0.8, and Donner calls `POCKET FM_015` 015, while FM-1+VA's releases, Official Open's community and
  * development builds, DX747, whose name carries no release, and the `FM-1_900` that Felucca's development builds and SLOOP share, go by
  * the name the FM1 reports, such as `FM-1_089`.
  */
 export function fm1FirmwareRelease({ identity, kind }: NamedFm1Firmware) {
+  // Donner names its release by the number alone, as in DONNER 015.
+  if (identity === donnerIdentity) return identity.slice(-3)
   if (kind === 'mvave' || kind === 'smk37') return `V${Number(identity.slice(-3))}`
   if (kind === 'official-open') {
     const [, , release, build] = officialOpenIdentity.exec(identity) ?? []

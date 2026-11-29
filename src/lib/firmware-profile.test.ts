@@ -12,6 +12,7 @@ const nothing = {
   liveEffectsRead: false,
   multitimbral: false,
   parameterChanges: false,
+  partStateRead: false,
   presetEffects: false,
   presetRead: false,
   presetWrite: false,
@@ -52,6 +53,12 @@ describe('resolveFirmwareProfile', () => {
     expect(
       resolveFirmwareProfile({ identity: 'FM-1_019', kind: 'mvave' }).capabilities.singleVoiceDumps,
     ).toBe(true)
+  })
+
+  it('gives Donner’s POCKET FM_015 exactly what M-VAVE’s V15 gets', () => {
+    expect(resolveFirmwareProfile({ identity: 'POCKET FM_015', kind: 'mvave' })).toEqual(
+      resolveFirmwareProfile({ identity: 'FM-1_015', kind: 'mvave' }),
+    )
   })
 
   it('places the effect controllers at CC 70 from V16, which moved them there', () => {
@@ -404,9 +411,9 @@ describe('resolveFirmwareProfile', () => {
     }
   })
 
-  it('sends DX747 single-voice dumps, and nothing else', () => {
+  it('sends DX747 single-voice dumps and reads its parts, and nothing else', () => {
     expect(resolveFirmwareProfile({ identity: 'FM-1_8747747', kind: 'dx747' })).toEqual({
-      capabilities: { ...nothing, singleVoiceDumps: true },
+      capabilities: { ...nothing, partStateRead: true, singleVoiceDumps: true },
       effectControllerBase: 0,
       family: 'dx747',
       presetWriteTiming: presetsPageTiming,

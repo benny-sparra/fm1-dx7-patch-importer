@@ -1,4 +1,8 @@
 import type { Page } from '@playwright/test'
+import {
+  dx747EmulatorExchanges,
+  dx747EmulatorIdentityReply,
+} from '../src/test/dx747-emulator-replies.ts'
 import { smk37IdentityReply } from '../src/test/smk37-identity.ts'
 
 // Fixed, approved requests from the protocol fixtures. Match every byte, including framing.
@@ -19,6 +23,8 @@ export const fakeMidiRequests = {
 // name changed to FM-1_097.
 // prettier-ignore
 const identityReplies = {
+  // DX747 0.1 in fm1-emu, which also answers its part reads as the emulator did (2026-11-28).
+  dx747: dx747EmulatorIdentityReply,
   smk37: Array.from(smk37IdentityReply),
   unanswered: undefined,
   'fm1-va': [
@@ -132,6 +138,29 @@ export async function installFakeMidi(
         const checksum = -body.reduce((sum, byte) => sum + byte, 0) & 0x7f
         return [0xf0, ...body, checksum, 0xf7]
       }
+      // DX747's answer to one of its part reads, matched by command and payload as the emulator
+      // received them and framed with the request's own token.
+      const dx747Reply = (
+        message: number[],
+        exchanges: { request: number[]; reply: number[] }[],
+      ) => {
+        const payload = (bytes: number[]) => bytes.slice(8, -2).join(' ')
+        const captured = exchanges.find(
+          ({ request }) =>
+            request.length === message.length &&
+            request.slice(0, 6).every((byte, index) => byte === message[index]) &&
+            payload(request) === payload(message),
+        )
+        if (!captured) return undefined
+        const body = [
+          ...captured.reply.slice(1, 6),
+          message[6],
+          message[7],
+          ...captured.reply.slice(8, -2),
+        ]
+        const checksum = -body.reduce((sum, byte) => sum + byte, 0) & 0x7f
+        return [0xf0, ...body, checksum, 0xf7]
+      }
       const pairs = configurations.map((device) => {
         const makePort = (type: 'input' | 'output'): Port => ({
           connection: 'closed',
@@ -177,6 +206,8 @@ export async function installFakeMidi(
             if (reply) {
               setTimeout(() => deliver(reply))
             }
+            const partsReply = device.dx747 && dx747Reply(message, device.dx747)
+            if (partsReply) setTimeout(() => deliver(partsReply))
             if (device.engines && message[1] === 0x7d && message[5] === 0x00) {
               const engines = device.engines
               setTimeout(() => deliver(infoReply(message[6], message[7], engines)))
@@ -255,6 +286,16 @@ export async function installFakeMidi(
         id: device.id,
         connected: device.connected ?? true,
         engines: device.trackEngines,
+        dx747:
+          device.firmware === 'dx747'
+            ? [
+                dx747EmulatorExchanges.hello,
+                dx747EmulatorExchanges.stateCrc,
+                dx747EmulatorExchanges.begin,
+                ...dx747EmulatorExchanges.chunks,
+                dx747EmulatorExchanges.cancel,
+              ]
+            : undefined,
         identityReply: identityReplies[device.firmware ?? 'mvave'],
         liveReply: device.liveEffectsReply,
         name: device.portName ?? 'FM-1 MIDI 1',

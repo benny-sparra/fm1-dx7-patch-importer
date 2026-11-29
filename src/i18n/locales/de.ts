@@ -1117,6 +1117,7 @@ export default {
     firmware: 'FM1-Firmware',
     firmwareChecking: 'Wird geprüft…',
     firmwareUnidentified: 'Nicht erkannt',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1334,6 +1335,9 @@ export default {
     fm1VaBadgeLabel: 'Firmware von Baud Girl, {{release}}',
     fm1VaBadgeTitle:
       'Auf dem FM1 läuft die Firmware von Baud Girl (FM-1+VA), {{release}}. Sounds, die du anspielst, kommen als ungespeicherte Änderungen an und überschreiben nie ein Preset.',
+    donnerBadgeLabel: 'Firmware von Donner, {{release}}',
+    donnerBadgeTitle:
+      'Auf dem POCKET FM läuft die eigene Firmware von Donner, {{release}}, gebaut aus V15 von M-VAVE. Sounds, die du anspielst, gehen in seinen Bearbeitungspuffer.',
     mvaveBadgeLabel: 'Firmware von M-VAVE, {{release}}',
     mvaveBadgeTitle:
       'Auf dem FM1 läuft die eigene Firmware von M-VAVE, {{release}}. Sounds, die du anspielst, gehen in seinen Bearbeitungspuffer.',
@@ -1685,6 +1689,18 @@ export default {
       restoreFxFailedBanksKept:
         'Die FX-Presets aus dieser Sicherung konnten nicht gespeichert werden, deshalb wurde deine Bibliothek nicht ersetzt und keine FX-Presets hinzugefügt. Die gespeicherten Bänke aus dieser Sicherung wurden zuerst hinzugefügt und bleiben erhalten.',
     },
+  },
+  dx747Parts: {
+    line: 'Part {{part}} ({{name}})',
+    lineLayer: 'Part {{part}}, Layer {{layer}} von {{layers}} ({{name}})',
+    partHelp:
+      'Ein Sound, den du anklickst oder öffnest, geht an diesen Part auf Notenkanal {{channel}}, als ungespeicherte Änderung. Bei einem Part mit mehreren Layern ersetzt er den Layer, der auf dem FM1 gewählt ist; wähle dort einen anderen, um an ihn zu senden.',
+    noPart: 'Kein Part auf Kanal {{channel}}',
+    noPartHelp:
+      'Kein DX747-Part hat den Notenkanal {{channel}}, deshalb werden keine Sounds gesendet. Wähle in den MIDI-Einstellungen den Kanal eines Parts als Notenkanal, oder gib einem Part auf dem FM1 Kanal {{channel}}.',
+    helpLabel: 'DX747-Parts',
+    sent: '„{{name}}“ an Part {{part}} gesendet.',
+    sentLayer: '„{{name}}“ an Part {{part}}, Layer {{layer}} von {{layers}}, gesendet.',
   },
   officialOpenTracks: {
     sent: '„{{name}}“ an Spur {{track}} gesendet. Speichere das Projekt auf dem FM1, um ihn zu behalten.',

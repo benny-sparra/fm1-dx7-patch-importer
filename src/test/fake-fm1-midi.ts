@@ -1,7 +1,15 @@
 import { vi } from 'vitest'
 import type { Input, Output } from 'webmidi'
 
+import { unpackSevenBitStream } from '@/lib/fm1-firmware'
 import type { MidiDevice, MidiPort } from '@/lib/midi'
+import { officialOpenCrc32 } from '@/lib/official-open-read'
+import { officialOpenChecksum, packSevenBitStream } from '@/lib/official-open-transfer'
+import {
+  dx747EmulatorExchanges,
+  dx747EmulatorIdentityReply,
+  dx747EmulatorImage,
+} from '@/test/dx747-emulator-replies'
 
 // Captured from an FM1 on M-VAVE's V15 firmware, 2026-09-06 (ip2k/mvave-fm1-open-firmware,
 // docs/03-update-protocol.md §2).
@@ -51,13 +59,18 @@ export const officialOpenIdentityReply = Uint8Array.from([
   0x18, 0x30, 0x60, 0x44, 0x11, 0x03, ...Array<number>(17).fill(0), 0x15, 0xf7,
 ])
 
-// Not captured: built for FM-1_8747747, the name DX747 reports whatever its release
-// (docs/dx747-research.md), packed as the replies above are. Its checksum byte is a placeholder,
-// since the editor does not check it.
+// Captured from DX747 0.1 in the fm1-emu emulator on 2026-11-28, not from an FM1
+// (docs/dx747-research.md, "Checked in an emulator"): FM-1_8747747, the name DX747 reports
+// whatever its release.
+export const dx747IdentityReply = Uint8Array.from(dx747EmulatorIdentityReply)
+
+// Not captured: built for POCKET FM_015, the name Donner's POCKET FM firmware holds
+// (docs/fm1-research.md, "Donner's POCKET FM"), packed as the replies above are. Its checksum byte is
+// a placeholder, since the editor does not check it.
 // prettier-ignore
-export const dx747IdentityReply = Uint8Array.from([
-  0xf0, 0x00, 0x32, 0x45, 0x58, 0x01, 0x00, 0x00, 0x23, 0x4d, 0x5a, 0x44, 0x79, 0x05, 0x67, 0x0d,
-  0x1a, 0x37, 0x6e, 0x50, 0x39, 0x03, ...Array<number>(17).fill(0), 0x08, 0xf7,
+export const donnerIdentityReply = Uint8Array.from([
+  0xf0, 0x00, 0x32, 0x45, 0x58, 0x01, 0x00, 0x00, 0x28, 0x4f, 0x06, 0x2d, 0x2a, 0x44, 0x0a, 0x08,
+  0x23, 0x4d, 0x3e, 0x41, 0x09, 0x53, 0x06, ...Array<number>(17).fill(0), 0xf7,
 ])
 
 export { smk37IdentityReply } from './smk37-identity'
@@ -92,6 +105,39 @@ const isOfficialOpenInfoRequest = (data: Uint8Array) =>
   data.length === 10 &&
   [0xf0, 0x7d, 0x46, 0x4d, 0x02, 0x00].every((byte, index) => data[index] === byte)
 
+/**
+ * DX747's answer to one of the reads approved on 2026-11-28, for a unit holding the state image
+ * `image`: HELLO as the emulator answered it, and STATE_CRC, the image's size, and its chunks
+ * from `image` (docs/dx747-research.md, "Checked in an emulator"). Undefined for anything else.
+ */
+export function dx747Reply(request: Uint8Array, image: readonly number[]) {
+  if (![0xf0, 0x7d, 0x46, 0x4d, 0x02].every((byte, index) => request[index] === byte)) return
+  const command = request[5]
+  const payload = Array.from(unpackSevenBitStream(request.slice(8, -2)))
+  let fields: number[] | undefined
+  if (command === 23) {
+    fields = Array.from(
+      unpackSevenBitStream(Uint8Array.from(dx747EmulatorExchanges.hello.reply.slice(8, -2))),
+    ).slice(1)
+  } else if (command === 24) {
+    const crc = officialOpenCrc32(Uint8Array.from(image))
+    fields = [crc & 0xff, (crc >>> 8) & 0xff, (crc >>> 16) & 0xff, crc >>> 24, 0x5a, 0x01]
+  } else if (command === 1 && payload[0] === 5 && payload[1] === 0) {
+    fields = [0x5a, 0x01]
+  } else if (command === 2) {
+    const offset = payload[0] | (payload[1] << 8)
+    fields = image.slice(offset, offset + payload[2])
+  } else if (command === 6) {
+    fields = []
+  }
+  if (!fields) return
+  const body = [0x7d, 0x46, 0x4d, 0x02, command | 0x40, request[6], request[7]]
+  body.push(...packSevenBitStream([0, ...fields]))
+  return Uint8Array.from([0xf0, ...body, officialOpenChecksum(body), 0xf7])
+}
+
+export { dx747EmulatorImage }
+
 // WebMidi's `midimessage` event carries the bytes as a plain array, not a Uint8Array.
 type MidiListener = (event: { data: number[] }) => void
 
@@ -101,6 +147,8 @@ type FakeFm1Options = {
   /** Receives each FM-1+VA preset write, so a test can store what it carries. */
   presetWrite?: (message: Uint8Array) => void
   reply?: Uint8Array
+  /** The state image DX747 answers its reads from; without it they go unanswered. */
+  dx747Image?: readonly number[]
   /**
    * The engine each Official Open track runs, by number, which it answers command 0 with. Without
    * it the request goes unanswered.
@@ -116,6 +164,7 @@ const isFm1VaCommand = (data: Uint8Array, command: number) =>
  * `reply`, or stays silent without one, as an FM1 on unknown firmware or another device would.
  */
 export function makeFakeFm1Ports({
+  dx747Image,
   presetReply,
   presetWrite,
   reply,
@@ -146,6 +195,8 @@ export function makeFakeFm1Ports({
       if (reply && data[1] === 0x00 && data[2] === 0x32) input.receive(reply)
       if (presetWrite && isFm1VaCommand(data, 0x04)) presetWrite(data)
       if (presetReply && isFm1VaCommand(data, 0x10)) input.receive(presetReply(data[5]))
+      const partsReply = dx747Image && dx747Reply(data, dx747Image)
+      if (partsReply) input.receive(partsReply)
       if (trackEngines && isOfficialOpenInfoRequest(data)) {
         input.receive(officialOpenInfoReply(data[6] | (data[7] << 7), trackEngines))
       }

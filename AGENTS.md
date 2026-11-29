@@ -244,7 +244,11 @@ open everything an earlier release could have saved.
   firmware is `SMK-37 Pro_`, `SMK-37 Elite_`, or `MKE-P37_` and a release from `000` to `099`
   (`SMK-37 Pro_015` is its V15, not the FM1's). A port of FM-1 firmware to it keeps the model and
   its own number, such as Skiff's `714` or Felucca's `9XY`, and stays unidentified until a run
-  shows what it does. Any other name is unidentified, so no
+  shows what it does. Donner sells the FM1 as the POCKET FM, and its own firmware answers
+  `POCKET FM_015`, M-VAVE's V15 built under that name (docs/fm1-research.md, "Donner's POCKET
+  FM"), so that name alone counts as `mvave` at release 15; the badge and firmware setting name
+  Donner (`isDonnerFirmware`), and any other `POCKET FM_` name stays unidentified until its image
+  is read. Any other name is unidentified, so no
   firmware's behaviour is assumed for it. Felucca ignores DX7 voice data, Program Change, and the
   effect controllers, so it gets the cautious parameter changes like an unidentified firmware, and
   the badge, firmware setting, and bank instructions say that patches do not reach it. Analytics
@@ -269,11 +273,15 @@ open everything an earlier release could have saved.
   all read it. Its test covers every family and every release threshold.
 - M-VAVE's Official Open is an eight-track groovebox, not a bank of DX7 presets
   (docs/fm1-research.md, "Official Open: released source"). It takes a Program Change on a DX7
-  track as replacing that track's voice with a built-in sound, and the FX channel's effect
-  controllers as the volume, pan, and modulation of the track on that channel, so its profile has
-  neither `programChanges` nor `effectControllers`: a slot click selects no program there, and the
-  effects send nothing. Every other family lists both from release 0, which counts for a firmware
-  not yet identified too. The badge, the firmware setting, and the bank instructions say so.
+  track as replacing that track's voice with voice _n_ of its 128-voice DX7 library, and on a 303
+  track as its Wave, and it takes Control Changes as edits to the track on that channel: at V15's
+  place (CC 0–23), CC 7 stores the track's level, CC 10 pans it, and CC 1 and 5 edit a 303's
+  sound; at V16's (CC 70–93), CC 91 stores the reverb send and CC 71, 72, 74, and 75 edit a 303's
+  or PSG's stored sound, marking the track EDITED (**Likely, from the emulator**, 2026-11-28;
+  "Official Open checked in an emulator"). So its profile has neither `programChanges` nor
+  `effectControllers`: a slot click selects no program there, and the effects send nothing. Every
+  other family lists both from release 0, which counts for a firmware not yet identified too. The
+  badge, the firmware setting, and the bank instructions say so.
   It drops any SysEx over 192 bytes, so a bank did nothing on the FM1, and its profile leaves out
   `bankDumps`: **Send to FM1** opens the title-only dialog saying it ignores banks.
 - SMK37 OPEN (M-VAVE's port of Official Open to the SMK-37, V01 read 2026-11-17,
@@ -398,7 +406,11 @@ open everything an earlier release could have saved.
   single-voice dump goes only on note channels 1–7 or 10, the channels of tracks 1–8, and only
   after command 0 has shown that channel's track running DX7, since a dump to another engine is
   dropped silently; it replaces the track's voice as an unsaved edit, so the notification says
-  to save the project on the FM1. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
+  to save the project on the FM1. That holds only while the FM1's track input channels and roles
+  are the defaults: a track's IN CH or ROLE changed on the FM1 moves the dump to another track,
+  several tracks, or none, and command 0's reply does not show it (**Likely, from the emulator**,
+  2026-11-28), so a dump reaches the track a channel names only while the defaults hold, as on
+  SMK37 OPEN. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
   `makeOfficialOpenInfoRequest` in `src/lib/official-open-transfer.ts`), reads the engines and
   changes nothing. Five more read commands are approved (2026-10-20, on V14): 1, begin an export,
   for kinds 1 (a track's DX7 voice, 156 bytes), 2 (a track's sound, 223), and 4 (a DX7 bank of the
@@ -412,9 +424,11 @@ open everything an earlier release could have saved.
   on M-VAVE's V15. The read and dump live in `src/lib/official-open-track-send.ts`, which
   `useMidi` imports the first time it sends there; they wait their turn in the transfer queue
   together, so a second click cannot land between them, and a read belongs to the ports it started
-  on. Each read takes a new token, because Official Open answers a request it has already seen with
-  the reply it kept. A channel with no track (8, 9, 11–16), a track on another engine, and an FM1
-  that does not answer send nothing and show an `InfoNotice` naming the track and how to fix it.
+  on. Each read takes a new token, because Official Open answers an exact repeat of the last
+  request on a port with the reply it kept, rather than running it again; an older request runs
+  again (**Likely, from the emulator**, 2026-11-28). A channel with no track (8, 9, 11–16), a
+  track on another engine, and an FM1 that does not answer send nothing and show an `InfoNotice`
+  naming the track and how to fix it.
   Official Open drops DX7 parameter changes, which its profile marks by leaving out
   `parameterChanges`, so the voice editor sends each edit as the whole voice: a gesture as one dump
   when it ends, a preset or randomise as one, so the FM1's undo steps match the editor's. Operator
@@ -427,21 +441,22 @@ open everything an earlier release could have saved.
   from 000000 to 000999 only, so any other `FM-1_8` name is unidentified, since nothing says how a
   later DX747 will number itself. The identity carries no release, so the badge and the firmware
   setting show the name as reported, as FM-1+VA's do. Its profile lists `singleVoiceDumps` and
-  nothing else: a part is addressed by its own MIDI channel, and a dump on the note channel edits
-  that part's framed layer, as an unsaved edit and nothing when no part has that channel, which
-  the editor cannot see and says in a notice (the voice editor's `editor.dx747Notice`). DX747
+  `partStateRead` and nothing else: a part is addressed by its own MIDI channel, and a dump on the
+  note channel edits that part's framed layer, as an unsaved edit and nothing when no part has
+  that channel, which the part reads below show (the voice editor's `editor.dx747Notice` when they
+  cannot). DX747
   takes parameter changes on a part's channel too, but the editor's are always `F0 43 10`,
   channel 1, which reached part 1 or nothing whatever the note channel in the emulator run of
   2026-11-28 (`docs/dx747-research.md`, "Checked in an emulator"), so its profile leaves out
   `parameterChanges` and the voice editor sends each edit as the whole voice on the note channel,
-  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1** opens the
-  title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a Program
-  Change loads a library voice the editor does not know, so none is sent. The editor sends no new
-  message for it: none of DX747's own vendor commands (23–31) and no `F0 7D 46 4D` command
-  (`trackEngineRead` is not listed, so not even command 0) is sent, and they stay **Dangerous /
-  excluded** until the owner approves each here, as the next item does for the part reads. This is Likely, from DX747's source (v0.1 beta,
-  read 2026-11-06), and **Needs hardware test**: the runs listed in
-  `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
+  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1**
+  opens the title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a
+  Program Change loads a library voice the editor does not know, so none is sent. Of DX747's own
+  vendor commands (23–31) the editor sends only HELLO (23) and STATE_CRC (24), with the image read
+  of the next item; 25–31 and every other `F0 7D 46 4D` command (`trackEngineRead` is not listed,
+  so not even command 0) stay **Dangerous / excluded** until the owner approves each here. This
+  is Likely, from DX747's source (v0.1 beta, read 2026-11-06), and **Needs hardware test**: the
+  runs listed in `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
 - On DX747 the owner approved, on 2026-11-28, reading its parts, and nothing else of its protocol:
   command 23 (HELLO), command 24 (STATE_CRC), and the state image, command 1 with kind 5 and
   target 0, then command 2 for chunks of 64 bytes or fewer, then command 6. Each reads and changes
@@ -450,7 +465,37 @@ open everything an earlier release could have saved.
   them, through the transfer queue, one at a time with a new token each, and a read belongs to
   the ports it started on. The plan is `docs/dx747-parts-plan.md`. The scene list (30 op 0), the
   library bank read (kind 4), every write (25–29, 31), and scene recall stay **Dangerous /
-  excluded** until each is approved here.
+  excluded** until each is approved here. The framing stays private to
+  `src/lib/official-open-read.ts`, which exports for DX747 only `makeDx747ReadRequest`, building
+  HELLO, STATE_CRC, or the image read from a fixed table, so no exported function frames an
+  arbitrary command; `src/lib/dx747-state.ts` reads through it and `exchangeTransfer` and
+  `readTransferExport` (kind 5 never joins Official Open's `exportKinds`), parses HELLO
+  (`'D' 'X'`, protocol 1), STATE_CRC (size 346), and the version 1 image, and answers
+  `partOnChannel`. The profile's `partStateRead` (`dx747` from release 0) gates them. What reads
+  through a pair of ports learn belongs to those ports (`dx747HeldFor`, keyed by `useMidi`'s
+  `portReadSignal`, which `useMidi` replaces in the cleanup of its port effect, so a child's
+  effect already sees the new one): the image, by its own CRC-32, so an unchanged unit costs one
+  STATE_CRC, and whether the unit failed to answer, so a silent one costs the wait once. A port
+  change or MIDI going off starts again with HELLO. A slot click and the editor's opening send
+  (`sendVoice` with `announce`) read the parts in the same queue turn as the dump
+  (`src/lib/dx747-part-send.ts`, lazy): no part on the note channel sends nothing and says so; no
+  answer, or one this release cannot read, sends the dump as before; a part sends it and the
+  notification names the part and, for a layered part, the framed layer. An editor whose opening
+  send found no part stays local, so its edits send nothing, and any resend checks again; once a
+  send reached a part, live edits trust that check. `Dx747PartStatus`, mounted under the header as
+  `OfficialOpenTrackStatus` is and only where the profile lists `partStateRead`, says which part
+  the note channel reaches in one short line, "Part 8, layer 2 of 2 (PIANO 1)", or "No part on
+  channel 6", each with its explanation behind a help button that the eager layout passes in
+  (importing `HelpPopover` in the lazy status split it out of the entry, 722 B). It alone says
+  that no part has the channel; the editor's notice names the part and the patch it sent, or
+  falls back to `editor.dx747Notice`. Part wording comes only from `dx747PartText`. The status
+  reads, through `useDx747PartState`, on a note channel or port change, when the tab becomes
+  visible, and after each send, and never polls (the owner's decisions of 2026-11-28). The MIDI
+  log records an image read starting and ending, not each check or chunk; lazy code logs through
+  `MidiLogStore.log` rather than importing `@/lib/midi`, which split three chunks out of the
+  entry when the part status did. Its strings are in `src/i18n/locales/en-GB-dx747.ts`. Likely,
+  from the emulator's replies (committed as fixtures in `src/test/dx747-emulator-replies.ts`),
+  until a run on an FM1 running DX747.
 - Of FM-1+VA's own `F0 43 00 7D` commands, the editor may send only the preset read,
   `7D 10 <slot>` (`readFm1VaPreset` in `src/lib/fm1-va-preset-read.ts`, approved 2026-10-02),
   and only while the profile's `presetRead` allows it: FM-1+VA from `FM-1_079`, the release that
