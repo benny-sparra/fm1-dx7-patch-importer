@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { unpackDx7Voice } from '@/lib/dx7'
+import { makeDefaultFm1Effects, makeFm1EditorParameters } from '@/lib/fm1-effects'
 import { fm1IdentityQuery } from '@/lib/fm1-firmware'
 import { makeFm1ParameterPayload } from '@/lib/midi'
 import { midiActivity } from '@/lib/midi-activity'
+import { PatchEditorSession } from '@/lib/patch-editor-session'
 import { makeDemoVoices } from '@/lib/patch-library'
 import {
+  dx747EmulatorImage,
   dx747IdentityReply,
   feluccaIdentityReply,
   feluccaOrSloopIdentityReply,
@@ -34,6 +37,12 @@ vi.mock('webmidi', () => ({ WebMidi: webMidi }))
 vi.mock('@/lib/monitoring', () => ({ reportBankTransferFailure: vi.fn() }))
 
 const voice = makeDemoVoices()[0]
+/** The algorithm, 0–31, in DX7 voice parameter order. */
+const dx7AlgorithmParameter = 134
+
+// DX747's send loads its module on first use; loading it here keeps that real wait out of the
+// tests, whose timers are simulated.
+beforeAll(() => import('@/lib/dx747-part-send'))
 
 beforeEach(() => {
   // The identity query waits a second for each answer and a patch sent as parameter changes takes
@@ -129,7 +138,7 @@ describe('useMidi firmware identification', () => {
     expect(result.current.firmware).toEqual({ identity: 'FM-1_8000012', kind: 'official-open' })
     expect(logMessages(result)).toContainEqual([
       'system',
-      "The FM1 runs M-VAVE's Official Open firmware FM-1_8000012, an eight-track groovebox. Patches go to the note channel's track once it says that track runs DX7, and no Program Change or effect controller is sent.",
+      "Firmware FM-1_8000012 is M-VAVE's Official Open, an eight-track groovebox. Patches go to the note channel's track once it says that track runs DX7, and no bank, Program Change, or effect controller is sent.",
     ])
   })
 
@@ -351,7 +360,7 @@ describe('useMidi patch sends by firmware', () => {
   })
 
   it('sends a patch to DX747 as one single-voice dump on the note channel, and no bank', async () => {
-    const ports = makeFakeFm1Ports({ reply: dx747IdentityReply })
+    const ports = makeFakeFm1Ports({ dx747Image: dx747EmulatorImage(), reply: dx747IdentityReply })
     const { result } = await connect(ports)
 
     const sent = result.current.sendVoice(voice)
@@ -360,11 +369,13 @@ describe('useMidi patch sends by firmware', () => {
     await expect(sent).resolves.toBe(true)
     expect(ports.output.sendSysex).toHaveBeenCalledTimes(1)
     expect(ports.output.sendSysex.mock.calls[0][0]).toBe(0x43)
-    // Nothing but the identity query goes out as a short message: no Program Change, no effect.
-    expect(ports.output.send).toHaveBeenCalledTimes(identityQueries(ports.output).length)
+    // Nothing but the identity query and the part reads goes out: no Program Change, no effect.
+    expect(
+      ports.output.send.mock.calls.filter(([data]) => data[1] !== 0x7d && data[1] !== 0x00),
+    ).toEqual([])
     expect(logMessages(result)).toContainEqual([
       'out',
-      `Sent ${voice.name}. It is an unsaved edit of the part on that channel.`,
+      `Sent ${voice.name} to part 1 on channel 1, an unsaved edit.`,
     ])
 
     ports.output.sendSysex.mockClear()
@@ -373,6 +384,40 @@ describe('useMidi patch sends by firmware', () => {
       reason: 'unsupported',
     })
     expect(ports.output.sendSysex).not.toHaveBeenCalled()
+  })
+
+  it('sends a slot click and every editor edit to DX747 as dumps on the note channel, never channel 1', async () => {
+    // Part 1 moved to channel 12, as in the emulator's run 4.
+    const ports = makeFakeFm1Ports({
+      dx747Image: dx747EmulatorImage().with(16, 12),
+      reply: dx747IdentityReply,
+    })
+    const { result } = await connect(ports)
+    act(() => result.current.setChannel(12))
+    ports.output.sendSysex.mockClear()
+
+    // A slot click.
+    await act(async () => {
+      const sent = result.current.sendVoice(voice)
+      await vi.advanceTimersByTimeAsync(100)
+      await expect(sent).resolves.toBe(true)
+    })
+    // The editor opening on the patch, then a change of algorithm.
+    const session = new PatchEditorSession(
+      makeFm1EditorParameters(unpackDx7Voice(voice), makeDefaultFm1Effects()),
+      () => result.current,
+    )
+    session.synchronize('a-1')
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    expect(session.getState().syncState).toBe('live')
+    session.setParameter(dx7AlgorithmParameter, 20, 31)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+
+    const payloads = ports.output.sendSysex.mock.calls.map(([, payload]) => payload)
+    expect(payloads.length).toBeGreaterThanOrEqual(3)
+    // F0 43 0B 00 01 1B: a single-voice dump on channel 12, and no F0 43 10 parameter change.
+    expect(payloads.every((payload) => payload[0] === 0x0b && payload[3] === 0x1b)).toBe(true)
+    expect(payloads.at(-1)?.[4 + dx7AlgorithmParameter]).toBe(20)
   })
 
   it('sends a patch as parameter changes while the firmware is still being checked', async () => {

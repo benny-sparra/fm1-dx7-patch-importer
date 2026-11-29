@@ -66,6 +66,7 @@ files when that is clearer.
 - Use Lucide icons and the existing components in `src/components/ui/` before adding new UI
   primitives.
 - Do not use dangerous lint autofixes. `npm run lint:fix` is the supported autofix command.
+- Keep generated local agent-tool metadata such as `.impeccable/` in `.prettierignore`.
 - Do not throw from React state updater functions. React runs them during render, so the caller's
   `try/catch` never sees the error. Work out the next state where the caller can catch a failure,
   then set it.
@@ -97,6 +98,13 @@ files when that is clearer.
   passes `saveStoredPatchLibrary` the revision (`savedAt`) this tab last loaded or wrote, and one
   readwrite transaction refuses it as a `conflict`, keeping the edits in memory, when the stored
   record has moved on or is a newer version. Readwrite transactions use strict durability.
+- Saved-bank creation uses `add`, never an upsert. Updates and deletes compare the complete
+  expected record inside the write transaction and refuse a changed, missing, damaged or newer
+  record as a conflict. Capture the record when an edit or confirmation opens; refreshing the list
+  must not silently change that action's target. Keep typed edits after failure and offer a reload.
+- Backup collection readers track accepted IDs in a separate local `Set` for each collection.
+  Validate each record before reserving its ID: the first readable copy wins in file order, and
+  every damaged copy is counted even when a readable copy already has that ID.
 - Cancellation, retry, disposal, and completions arriving after unmount are normal cases and require
   deterministic handling and tests.
 - Debounced saves must not lose recent edits: write any pending save immediately when the page is
@@ -138,9 +146,13 @@ open everything an earlier release could have saved.
 - Only bump the IndexedDB schema version for additive changes. `onupgradeneeded` may create stores
   and indexes but must not delete stores, clear records, or reshape existing data.
 - IndexedDB schema version 3 adds the independent `fx-presets` store, keyed by `id`. Each named FX
-  preset is a version 1 public record. Full-library backup version 6 carries those records; versions
-  1–5 have no FX section and leave the browser's FX presets untouched when restored. The dedicated
-  `fm1-fx-presets` JSON format is independently versioned at 1.
+  preset is a public record: version 1 holds the 24 controls, and version 2 (2026-11-11, issue 510)
+  adds an optional `order`, V16's effect chain by position, present only when the FM1 had given
+  its order as the preset was saved. A version 1 record reads as version 2 without one, and a
+  version 1 record's stray `order` is never read. Full-library backup version 6 carries those
+  records and version 7 adds each one's order; versions 1–5 have no FX section and leave the
+  browser's FX presets untouched when restored. The dedicated `fm1-fx-presets` JSON format is
+  independently versioned: version 2 adds the order, and version 1 files still import.
 - New fields must be optional when read, with safe defaults for records that predate them. Unknown
   or out-of-range values from old records are normalised, not treated as a reason to discard the
   workspace; genuinely unreadable data surfaces the `incompatible` error rather than being replaced.
@@ -164,6 +176,9 @@ open everything an earlier release could have saved.
 - Web MIDI requires a secure context; local HTTPS setup is provided by `npm run setup:https`.
 - Check DX7 voice data at every boundary: reject bytes above 7-bit in imported files and SysEx
   payload builders, and normalise stored voices on read.
+- `parseDx7BankArchive` frames `.syx` archives in one forward scan: F0 interrupts an incomplete
+  message and F7 closes it. Keep damaged banks in file order and leave checksum/seven-bit validation
+  to `parseDx7Bank`.
 - When MIDI chooses a port automatically, prefer a port named for the FM-1 (Linux lists
   `FM-1 MIDI 1`; macOS only `USB Composite Device`) or the SMK-37 (`SMK`), and among those one
   named Private, since only the SMK-37's `SMK-37 Pro-Private` answers the identity query, not
@@ -192,7 +207,14 @@ open everything an earlier release could have saved.
   (`useDx7VoiceReceiver`), and `Dx7VoiceReceiver` joins a dump split across messages, ignores
   everything but a Yamaha bulk dump, such as Dexed's parameter changes, and checks it with
   `parseDx7VoiceFile` or, for a bank such as a stock FM1 on V16 sends from GLOBE → Export (one
-  4104-byte bulk dump, confirmed 2026-10-23), `parseDx7Bank`. Its screens are the source, each
+  4104-byte bulk dump, confirmed 2026-10-23), `parseDx7Bank`. On Official Open and SMK37 OPEN,
+  whose profile lists `trackVoiceRead`, the source screen offers **A bank of its library** (where
+  `libraryBankRead` allows, never from a slot) and **A track's patch** in place of V16's Export,
+  and a reading screen (`OfficialOpenReadScreen`) takes the listening screen's place: it reads the
+  track engines with command 0 as it opens, lets only a DX7 track be chosen, and sends one
+  approved read (commands 1, 2, and 6) per click of **Read**, through `useOfficialOpenReader`,
+  cancelled by a port change or by leaving the screen. That is the only thing the wizard sends,
+  and nothing it sends changes the device. Its screens are the source, each
   with its own steps; listening, which switches MIDI online and chooses the input monitor there;
   review, to audition what arrived; and the destination, with the replace warning, **Replace**,
   and Undo. Bank Export sends over USB only, and without a USB host the FM1 shows **Receive
@@ -214,12 +236,19 @@ open everything an earlier release could have saved.
   MIDI is switched off, rather than matching it by port identity. FM-1+VA is `FM-1_020` to `FM-1_899`, and Felucca, which names
   release X.Y `FM-1_9XY`, is `FM-1_900` to `FM-1_999`. M-VAVE's Official Open is
   `FM-1_8` and six digits (`FM-1_8000012` is V12), `FM1_COMMUNITY_` and a number, or
-  `FM1_OFFICIAL_OPEN`, the names its updater accepts. M-VAVE's SMK-37 keyboard, on the FM1's
+  `FM1_OFFICIAL_OPEN`, the names its updater accepts; its SMK-37 port, SMK37 OPEN, is
+  `SMK-37 Pro_8` or `SMK-37 Elite_8` and six digits (`SMK-37 Pro_8000001` is V1), or
+  `SMK37P_OPEN_` or `SMK37E_OPEN_` and three digits, the names its updater accepts
+  (`docs/smk37-open-research.md`). M-VAVE's SMK-37 keyboard, on the FM1's
   chip and engines, answers in the same format with its model before the underscore: its own
   firmware is `SMK-37 Pro_`, `SMK-37 Elite_`, or `MKE-P37_` and a release from `000` to `099`
   (`SMK-37 Pro_015` is its V15, not the FM1's). A port of FM-1 firmware to it keeps the model and
   its own number, such as Skiff's `714` or Felucca's `9XY`, and stays unidentified until a run
-  shows what it does. Any other name is unidentified, so no
+  shows what it does. Donner sells the FM1 as the POCKET FM, and its own firmware answers
+  `POCKET FM_015`, M-VAVE's V15 built under that name (docs/fm1-research.md, "Donner's POCKET
+  FM"), so that name alone counts as `mvave` at release 15; the badge and firmware setting name
+  Donner (`isDonnerFirmware`), and any other `POCKET FM_` name stays unidentified until its image
+  is read. Any other name is unidentified, so no
   firmware's behaviour is assumed for it. Felucca ignores DX7 voice data, Program Change, and the
   effect controllers, so it gets the cautious parameter changes like an unidentified firmware, and
   the badge, firmware setting, and bank instructions say that patches do not reach it. Analytics
@@ -244,15 +273,34 @@ open everything an earlier release could have saved.
   all read it. Its test covers every family and every release threshold.
 - M-VAVE's Official Open is an eight-track groovebox, not a bank of DX7 presets
   (docs/fm1-research.md, "Official Open: released source"). It takes a Program Change on a DX7
-  track as replacing that track's voice with a built-in sound, and the FX channel's effect
-  controllers as the volume, pan, and modulation of the track on that channel, so its profile has
-  neither `programChanges` nor `effectControllers`: a slot click selects no program there, and the
-  effects send nothing. Every other family lists both from release 0, which counts for a firmware
-  not yet identified too. The badge, the firmware setting, and the bank instructions say so.
+  track as replacing that track's voice with voice _n_ of its 128-voice DX7 library, and on a 303
+  track as its Wave, and it takes Control Changes as edits to the track on that channel: at V15's
+  place (CC 0–23), CC 7 stores the track's level, CC 10 pans it, and CC 1 and 5 edit a 303's
+  sound; at V16's (CC 70–93), CC 91 stores the reverb send and CC 71, 72, 74, and 75 edit a 303's
+  or PSG's stored sound, marking the track EDITED (**Likely, from the emulator**, 2026-11-28;
+  "Official Open checked in an emulator"). So its profile has neither `programChanges` nor
+  `effectControllers`: a slot click selects no program there, and the effects send nothing. Every
+  other family lists both from release 0, which counts for a firmware not yet identified too. The
+  badge, the firmware setting, and the bank instructions say so.
+  It drops any SysEx over 192 bytes, so a bank did nothing on the FM1, and its profile leaves out
+  `bankDumps`: **Send to FM1** opens the title-only dialog saying it ignores banks.
+- SMK37 OPEN (M-VAVE's port of Official Open to the SMK-37, V01 read 2026-11-17,
+  `docs/smk37-open-research.md`) runs Official Open's transfer code and engines unchanged, so it is
+  the `official-open` family on the `smk37` device, and the editor sends it what it sends Official
+  Open on the FM1, the dump and command 0, and nothing else (the owner's go-ahead, 2026-11-17).
+  Its badge and setting are Official Open's, which name no device; the track notices name the
+  SMK-37 (`OfficialOpenTrackStatus`'s `smk37`). This is Likely, from source, and **Needs hardware
+  test**. Its tracks' input channels can be changed on the keyboard (**IN CH**), which command 0
+  does not report, so a dump goes to the track a channel reaches only while the defaults hold.
+  Its reads (commands 1, 2, and 6), approved for Official Open on 2026-10-20, fill the receive
+  wizard's track and library reads; its own releases count from V01 and every one has the DX7
+  library, so its profile (`smk37OpenProfile`) lists `libraryBankRead` from release 0.
+  Its writes to the DX7 library (commands 3–5 with kind 4) stay **Dangerous / excluded**.
 - The device and its firmware are separate axes (the owner, 2026-11-03: stock, Official Open,
   and Baud Girl's firmware should each run on the FM1 and the SMK-37). `fm1Device` reads the
   device from the identity's model, the text before its last underscore (`SMK-37 Pro`,
-  `SMK-37 Elite`, `MKE-P37`, `SMK-37`), whatever number follows, so an SMK-37 on a community port
+  `SMK-37 Elite`, `MKE-P37`, `SMK-37`), whatever number follows, or from SMK37 OPEN's build
+  names (`SMK37P_OPEN_001`), so an SMK-37 on a community port
   such as Skiff (`SMK-37 Pro_714`) is still an SMK-37. What the page shows of the hardware, its
   name in the title and on Send, its photo, and its finishes, follows the device; what the editor
   sends follows the firmware's profile, and the `smk37` family is the SMK-37's stock firmware.
@@ -271,7 +319,8 @@ open everything an earlier release could have saved.
   `danger` that it cannot be undone, and only then sends one single-voice dump through
   `useSmk37PresetWrite`, a lazy hook outside `useMidi` that takes its turn on the transfer
   queue through `queueEffectOrder`, so the entry pays nothing for it. Another release gets it only after its own
-  run. Every other family but DX747 lists `bankDumps`, so only the SMK-37 and DX747 are refused a bank.
+  run. Every other family but DX747 and Official Open lists `bankDumps`, so only the SMK-37,
+  DX747, and Official Open are refused a bank.
   `sendsBankTo` (in the profile module) also refuses a bank to an output named `SMK` while the
   firmware is checking or unidentified, since an input on another device leaves the SMK-37
   unanswered. `useMidi.sendBank` returns `unsupported` without sending, and **Send to FM1** opens
@@ -323,8 +372,11 @@ open everything an earlier release could have saved.
   `effectOrder` capability, listed for the `mvave` family from release 16 since the owner's run of
   2026-11-01 reordered the FM1's FX chain from the editor
   (`docs/hardware-runs/stock-v16-effect-order-2026-11-01.md`), gates the Effects view's
-  reordering (`useV16EffectOrder`). The order is live state, not part of an FX preset, and the
-  FM1 stores it only with its own SAVE.
+  reordering (`useV16EffectOrder`). The order is live state on the FM1, which stores it only
+  with its own SAVE. An FX preset keeps the order it was saved with (issue 510): recalling one
+  whose order differs from the FM1's writes it through the same read and write a move makes
+  (`set`), and a preset without an order leaves the FM1's as it is. Saving while the FM1's order is
+  unknown keeps a preset's own rather than dropping it.
 - On stock V16 (`FM-1_016`) the owner approved, on 2026-11-02, one read of the live FX settings:
   object 5's low-offset live read (`FUN_0200c970`, at most 215 bytes, offset below `0x10000000`),
   to fill **Read effects from FM1** in the Effects view (docs/v16-fx-readback-handoff.md). It
@@ -351,7 +403,8 @@ open everything an earlier release could have saved.
   **Read from FM1**, beside **Send to FM1** on the Effects view's strip, sends that one read once per click while
   the profile's `liveEffectsRead` allows (`useV16LiveEffectsRead`), on the effects' transfer queue,
   cancelled by a port change or leaving the view. It puts the 24 controls and the order in the rack,
-  as the preset holding exactly them if one does, sends nothing back, and offers an Undo that
+  as the preset holding exactly them if one does (its order the same, or none), sends nothing back,
+  and offers an Undo that
   changes the rack alone. Every other `00 32` command stays **Dangerous / excluded**:
   object 5's write, offsets from `0x10000000` (raw storage), command `0x15`, any hardware SAVE
   or save helper, and object 8. Reading the group's name or number is not approved: no normal
@@ -360,7 +413,11 @@ open everything an earlier release could have saved.
   single-voice dump goes only on note channels 1–7 or 10, the channels of tracks 1–8, and only
   after command 0 has shown that channel's track running DX7, since a dump to another engine is
   dropped silently; it replaces the track's voice as an unsaved edit, so the notification says
-  to save the project on the FM1. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
+  to save the project on the FM1. That holds only while the FM1's track input channels and roles
+  are the defaults: a track's IN CH or ROLE changed on the FM1 moves the dump to another track,
+  several tracks, or none, and command 0's reply does not show it (**Likely, from the emulator**,
+  2026-11-28), so a dump reaches the track a channel names only while the defaults hold, as on
+  SMK37 OPEN. Command 0, info (`F0 7D 46 4D 02 00 <token> <sum> F7`,
   `makeOfficialOpenInfoRequest` in `src/lib/official-open-transfer.ts`), reads the engines and
   changes nothing. Five more read commands are approved (2026-10-20, on V14): 1, begin an export,
   for kinds 1 (a track's DX7 voice, 156 bytes), 2 (a track's sound, 223), and 4 (a DX7 bank of the
@@ -374,9 +431,11 @@ open everything an earlier release could have saved.
   on M-VAVE's V15. The read and dump live in `src/lib/official-open-track-send.ts`, which
   `useMidi` imports the first time it sends there; they wait their turn in the transfer queue
   together, so a second click cannot land between them, and a read belongs to the ports it started
-  on. Each read takes a new token, because Official Open answers a request it has already seen with
-  the reply it kept. A channel with no track (8, 9, 11–16), a track on another engine, and an FM1
-  that does not answer send nothing and show an `InfoNotice` naming the track and how to fix it.
+  on. Each read takes a new token, because Official Open answers an exact repeat of the last
+  request on a port with the reply it kept, rather than running it again; an older request runs
+  again (**Likely, from the emulator**, 2026-11-28). A channel with no track (8, 9, 11–16), a
+  track on another engine, and an FM1 that does not answer send nothing and show an `InfoNotice`
+  naming the track and how to fix it.
   Official Open drops DX7 parameter changes, which its profile marks by leaving out
   `parameterChanges`, so the voice editor sends each edit as the whole voice: a gesture as one dump
   when it ends, a preset or randomise as one, so the FM1's undo steps match the editor's. Operator
@@ -388,18 +447,62 @@ open everything an earlier release could have saved.
   matches exactly and before Official Open's pattern. That pattern covers `FM-1_8` and six digits
   from 000000 to 000999 only, so any other `FM-1_8` name is unidentified, since nothing says how a
   later DX747 will number itself. The identity carries no release, so the badge and the firmware
-  setting show the name as reported, as FM-1+VA's do. Its profile lists `parameterChanges` and
-  `singleVoiceDumps` and nothing else: a part is addressed by its own MIDI channel, and a dump or
-  a parameter change on the note channel edits that part's framed layer, as an unsaved edit and
-  nothing when no part has that channel, which the editor cannot see and says in a notice (the
-  voice editor's `editor.dx747Notice`). It drops a bank dump, so **Send to FM1** opens the
-  title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a Program
-  Change loads a library voice the editor does not know, so none is sent. The editor sends no new
-  message for it: none of DX747's own vendor commands (23–31) and no `F0 7D 46 4D` command
-  (`trackEngineRead` is not listed, so not even command 0) is sent, and they stay **Dangerous /
-  excluded** until the owner approves each here. This is Likely, from DX747's source (v0.1 beta,
-  read 2026-11-06), and **Needs hardware test**: the runs listed in
-  `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
+  setting show the name as reported, as FM-1+VA's do. Its profile lists `singleVoiceDumps` and
+  `partStateRead` and nothing else: a part is addressed by its own MIDI channel, and a dump on the
+  note channel edits that part's framed layer, as an unsaved edit and nothing when no part has
+  that channel, which the part reads below show (the voice editor's `editor.dx747Notice` when they
+  cannot). DX747
+  takes parameter changes on a part's channel too, but the editor's are always `F0 43 10`,
+  channel 1, which reached part 1 or nothing whatever the note channel in the emulator run of
+  2026-11-28 (`docs/dx747-research.md`, "Checked in an emulator"), so its profile leaves out
+  `parameterChanges` and the voice editor sends each edit as the whole voice on the note channel,
+  as for Official Open: a gesture is heard as it ends. It drops a bank dump, so **Send to FM1**
+  opens the title-only dialog as for the SMK-37; it has no effect controllers at CC 70–93; and a
+  Program Change loads a library voice the editor does not know, so none is sent. Of DX747's own
+  vendor commands (23–31) the editor sends only HELLO (23) and STATE_CRC (24), with the image read
+  of the next item; 25–31 and every other `F0 7D 46 4D` command (`trackEngineRead` is not listed,
+  so not even command 0) stay **Dangerous / excluded** until the owner approves each here. This
+  is Likely, from DX747's source (v0.1 beta, read 2026-11-06), and **Needs hardware test**: the
+  runs listed in `docs/dx747-research.md` come first. Analytics records the family `dx747` only.
+- On DX747 the owner approved, on 2026-11-28, reading its parts, and nothing else of its protocol:
+  command 23 (HELLO), command 24 (STATE_CRC), and the state image, command 1 with kind 5 and
+  target 0, then command 2 for chunks of 64 bytes or fewer, then command 6. Each reads and changes
+  nothing; the emulator run of 2026-11-28 (`docs/dx747-research.md`, "Checked in an emulator")
+  answered all of them. They are sent only where the profile lists the capability that reads
+  them, through the transfer queue, one at a time with a new token each, and a read belongs to
+  the ports it started on. The plan is `docs/dx747-parts-plan.md`. The scene list (30 op 0), the
+  library bank read (kind 4), every write (25–29, 31), and scene recall stay **Dangerous /
+  excluded** until each is approved here. The framing stays private to
+  `src/lib/official-open-read.ts`, which exports for DX747 only `makeDx747ReadRequest`, building
+  HELLO, STATE_CRC, or the image read from a fixed table, so no exported function frames an
+  arbitrary command; `src/lib/dx747-state.ts` reads through it and `exchangeTransfer` and
+  `readTransferExport` (kind 5 never joins Official Open's `exportKinds`), parses HELLO
+  (`'D' 'X'`, protocol 1), STATE_CRC (size 346), and the version 1 image, and answers
+  `partOnChannel`. The profile's `partStateRead` (`dx747` from release 0) gates them. What reads
+  through a pair of ports learn belongs to those ports (`dx747HeldFor`, keyed by `useMidi`'s
+  `portReadSignal`, which `useMidi` replaces in the cleanup of its port effect, so a child's
+  effect already sees the new one): the image, by its own CRC-32, so an unchanged unit costs one
+  STATE_CRC, and whether the unit failed to answer, so a silent one costs the wait once. A port
+  change or MIDI going off starts again with HELLO. A slot click and the editor's opening send
+  (`sendVoice` with `announce`) read the parts in the same queue turn as the dump
+  (`src/lib/dx747-part-send.ts`, lazy): no part on the note channel sends nothing and says so; no
+  answer, or one this release cannot read, sends the dump as before; a part sends it and the
+  notification names the part and, for a layered part, the framed layer. An editor whose opening
+  send found no part stays local, so its edits send nothing, and any resend checks again; once a
+  send reached a part, live edits trust that check. `Dx747PartStatus`, mounted under the header as
+  `OfficialOpenTrackStatus` is and only where the profile lists `partStateRead`, says which part
+  the note channel reaches in one short line, "Part 8, layer 2 of 2 (PIANO 1)", or "No part on
+  channel 6", each with its explanation behind a help button that the eager layout passes in
+  (importing `HelpPopover` in the lazy status split it out of the entry, 722 B). It alone says
+  that no part has the channel; the editor's notice names the part and the patch it sent, or
+  falls back to `editor.dx747Notice`. Part wording comes only from `dx747PartText`. The status
+  reads, through `useDx747PartState`, on a note channel or port change, when the tab becomes
+  visible, and after each send, and never polls (the owner's decisions of 2026-11-28). The MIDI
+  log records an image read starting and ending, not each check or chunk; lazy code logs through
+  `MidiLogStore.log` rather than importing `@/lib/midi`, which split three chunks out of the
+  entry when the part status did. Its strings are in `src/i18n/locales/en-GB-dx747.ts`. Likely,
+  from the emulator's replies (committed as fixtures in `src/test/dx747-emulator-replies.ts`),
+  until a run on an FM1 running DX747.
 - Of FM-1+VA's own `F0 43 00 7D` commands, the editor may send only the preset read,
   `7D 10 <slot>` (`readFm1VaPreset` in `src/lib/fm1-va-preset-read.ts`, approved 2026-10-02),
   and only while the profile's `presetRead` allows it: FM-1+VA from `FM-1_079`, the release that
@@ -520,9 +623,15 @@ open everything an earlier release could have saved.
   point, so the strip otherwise holds only the name, **Read from FM1** (where the profile's
   `liveEffectsRead` allows it, raised but not lit, to pair with Send as get and put; the owner's
   choice, 2026-11-05), and **Send to FM1**. Recall stays one click and sends as above, then
-  `toast.success` “Loaded “name”” offers **Undo**: it puts back the previous 24 values and loaded
-  id and sends them through the same sender when MIDI is eligible. One step, no history; it is
+  `toast.success` “Loaded “name”” offers **Undo**: it puts back the previous 24 values, effect
+  order, and loaded id and sends them through the same senders when MIDI is eligible. A loaded
+  preset reads as edited once its order differs from the FM1's too, and **Save** stores the
+  FM1's order with the controls. One step, no history; it is
   built in the component, since `undoToastOptions` takes a patch-library snapshot.
+- Recall and Revert Undo expire on output, Effect channel, firmware or eligibility changes and
+  when the Effects view unmounts. Capture an effect-managed lifetime token in the toast and check
+  it before changing the rack or sending; returning to the same route never revives it. Storage-only
+  preset update/delete Undo keeps working after navigation.
 - Rename…, Duplicate, Download preset, and Delete… live only in a row's ⋮, Delete last in the
   danger colour; the list's own ⋮ (**FX preset actions**) holds Import… and Download all. The list
   is flat and A–Z: no folders, tags, or recently-used order. Below `md` the sidebar is replaced by
@@ -530,9 +639,16 @@ open everything an earlier release could have saved.
   choosing a preset recalls it and closes the sheet. A menu opened in a modal passes `portalTarget`
   to `PortalMenu`, since a modal dialog covers everything outside it.
 - Save, rename, duplicate and import report success through `toast.success` after storage commits;
-  only errors stay on the page, in `ErrorNotice`. Creating an FX preset snapshots the current rack.
+  only errors stay on the page, in `ErrorNotice`. Creating an FX preset snapshots the current rack and, once
+  the FM1 has given it, the effect order.
   Updating or deleting offers Undo; neither action, nor Undo, sends MIDI. Deleting a loaded preset
   leaves the rack unchanged as **Unsaved effects**.
+- FX **Download all** keeps a single JSON file, in the newest version with each preset's order,
+  when it fits the importer's 1,000-preset and 1 MiB UTF-8 limits. Larger collections use
+  numbered JSON files of the same version within both limits, packaged
+  with the existing lazy `fflate` ZIP dependency. Preserve every preset and the displayed order;
+  explain extraction and individual JSON imports in every locale. Do not cap the stored library
+  or add ZIP import.
 - The FX library has one owner: a panel handed a library by the page never opens a second one. FX
   writes share one queue (`serializeFxMutation`), so a backup can wait for the writes already
   started (`whenFxMutationsSettled`). A backup whose FX store cannot be read is still downloaded
@@ -621,7 +737,7 @@ open everything an earlier release could have saved.
 - Preserve the existing user-intent boundaries: Patch Editor via `React.lazy`, with the Virtual
   Analog editor in its chunk (`loadVirtualAnalogEditorPage`: a chunk of its own made Rolldown split
   the code both editors share out of the entry, costing 1.5 KiB), WebMidi on connection,
-  `fflate` on bulk export, the saved-bank dialogs when a bank menu opens them, the copy dialog when **Copy to…** opens it, the replace dialog and single-voice file code when **Import patch…** or **Download patch** uses them, the receive wizard, with the dump reader and its listener, when **Receive patch…** or **Receive from the FM1…** opens it, the one-preset file code (`src/lib/fm1-va-preset-download.ts`) when **Download patch** saves a Virtual Analog or 8-Bit patch, the change-to-FM dialog, with the Init voice, when **Change to FM…** opens it, the SMK-37 write dialog when **Write to SMK-37…** opens it, the add-bank dialog when **Add new bank…** opens it, the backup format and restore dialog when **Download backup** or **Restore from backup…** uses them, the FM-1+VA preset file reader, the preset read, and their dialog when **Read presets from the FM1…** or **Import Baud Girl presets…** opens it, the preset write and its dialog when **Write patches to the FM1…** opens it, the FM-1+VA header photos when the FM1 is identified as running FM-1+VA, the SMK-37 header photos (`src/lib/smk37-colorway-images.ts`) when an SMK-37 is identified, the Official Open track send when a patch is first sent to it and the track status, with its strings (`src/i18n/locales/en-GB-official-open.ts`), when the FM1 is identified as running it, the DX7 bank import dialog, with its bank picker, when **Import DX7 bank…** opens it, the duplicate patches dialog and the comparison it runs when **Find duplicate patches…** opens it, and the bank file reader, which splits a file joining several banks, when a bank file is chosen, the piano keyboard dialog, with the audition phrases, their player, and its strings, when **Keyboard** opens it, the MIDI log, with its download, when **MIDI log** opens it, the shared patch dialog, with the share link codec, when a `#p=` link opens it or **Copy share link** makes one, the help guide when its **?** button opens it or a first visit opens it itself, the editor's British English help with the Patch Editor, the saved-bank and catalog search results and the catalog's patch names on the first search, locale resources by locale, Sentry on production monitoring startup, the page's idle decoration (`src/lib/retro-motion.ts`) once the page goes idle, attract mode (`src/lib/attract-mode.ts`, with its string) once the page has sat untouched for three minutes, and
+  `fflate` on bulk export, the saved-bank dialogs when a bank menu opens them, the copy dialog when **Copy to…** opens it, the replace dialog and single-voice file code when **Import patch…** or **Download patch** uses them, the receive wizard, with the dump reader and its listener and the Official Open reads, when **Receive patch…** or **Receive from the FM1…** opens it, the one-preset file code (`src/lib/fm1-va-preset-download.ts`) when **Download patch** saves a Virtual Analog or 8-Bit patch, the change-to-FM dialog, with the Init voice, when **Change to FM…** opens it, the SMK-37 write dialog when **Write to SMK-37…** opens it, the add-bank dialog when **Add new bank…** opens it, the backup format and restore dialog when **Download backup** or **Restore from backup…** uses them, the FM-1+VA preset file reader, the preset read, and their dialog when **Read presets from the FM1…** or **Import Baud Girl presets…** opens it, the preset write and its dialog when **Write patches to the FM1…** opens it, the FM-1+VA header photos when the FM1 is identified as running FM-1+VA, the SMK-37 header photos (`src/lib/smk37-colorway-images.ts`) when an SMK-37 is identified, the Official Open track send when a patch is first sent to it and the track status, with its strings (`src/i18n/locales/en-GB-official-open.ts`), when the FM1 is identified as running it, the DX7 bank import dialog, with its bank picker, when **Import DX7 bank…** opens it, the duplicate patches dialog and the comparison it runs when **Find duplicate patches…** opens it, and the bank file reader, which splits a file joining several banks, when a bank file is chosen, the piano keyboard dialog, with the audition phrases, their player, and its strings, when **Keyboard** opens it, the MIDI log, with its download, when **MIDI log** opens it, the shared patch dialog, with the share link codec, when a `#p=` link opens it or **Copy share link** makes one, the help guide when its **?** button opens it or a first visit opens it itself, the editor's British English help with the Patch Editor, the saved-bank and catalog search results and the catalog's patch names on the first search, locale resources by locale, Sentry on production monitoring startup, the page's idle decoration (`src/lib/retro-motion.ts`) once the page goes idle, attract mode (`src/lib/attract-mode.ts`, with its string) once the page has sat untouched for three minutes, and
   factory data only for first-run/recovery or explicit restoration.
 - Keep the application shell, `RootLayout`, `LibrarianPage`, patch grid, bank selector, persistence
   status, and essential MIDI controls eager.
@@ -688,9 +804,7 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
   reading FM-1+VA presets from the FM1's raise from 163 KiB, Vite 8.3.2's raise from 164 KiB,
   the sweep's accessibility fixes' raise from 165 KiB, and sending patches to Official Open's DX7
   tracks' raise from 166 KiB (approved 2026-10-16), the patch menu's headings' raise from
-  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), the quality sweep's raise from 171 KiB (approved 2026-11-29, about 360 B: the storage revision
-  checks in `patch-library-storage` and `usePatchLibrary`, focus returning to the slot in `App`, and
-  the FX preset library's fixes), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
+  167 KiB (approved 2026-10-21), i18next 26.7's raise from 169 KiB (approved 2026-11-09, about 1.8 KiB), the review fixes' raise from 171 KiB (approved 2026-11-17: the saved-bank expected-record checks in `patch-library-storage.ts`, about 260 B, the saved banks' guarded reload in `usePatchLibrary`, about 60 B, and the editor's focus return to its slot in `App`, about 40 B; loading the check on demand cost 155 B more, as Rolldown split shared code out of the entry), and the SMK-37's raise from 168 KiB (approved 2026-11-03: its
   family, badge, bank guard, port and input choice, and the device name in the title and on
   Send, about 400 B) had. That send costs about 380 B in the entry:
   its branch and state in `useMidi`, the track status's lazy mount in `RootLayout`, two profile
@@ -703,9 +817,12 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
   like any other change. Vite's `__vitePreload` helper, which every lazy import calls, is in the
   entry too, so a Vite upgrade is measured the same way: 8.3.2's rewrite of its CSS check cost
   61 B gzip when 52 B were spare.
-- react-i18next imports `use-sync-external-store/shim` for Reacts before 18. `vite.config.ts`
-  points it at `src/lib/use-sync-external-store-shim.ts`, which takes the hook from React, so the
-  entry leaves out the shim's fallback (283 B). Keep the alias while react-i18next imports the shim.
+- react-i18next 18 takes `useSyncExternalStore` from React itself, so the `vite.config.ts` alias
+  that pointed `use-sync-external-store/shim` at a local module went with the upgrade (2026-11-22).
+  Do not bring it back unless a dependency imports the shim again.
+- i18next 27 cannot check a key built from a generic type parameter, such as
+  ``t(`section.${id}`)`` where `id` is `Id extends string`. Build the key from the concrete union
+  of ids, as `EffectPresetControl` does, never through `as`.
 - Do not commit `dist/`, source maps, or one-off bundle-analysis reports.
 - The firmware page (`firmware/index.html`) is static HTML and shares one module with the app:
   its showcase's `src/firmware-wireframe.ts`, which runs the welcome's FM1 outline
@@ -1153,6 +1270,9 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
   A patch that is gone by then leaves the patch banks showing. Every way of closing the editor
   removes the entry. Other view state, such as the selected bank, stays out of history
   and the URL: bank letters move when a bank is deleted and the library exists only in this browser.
+  Closing returns focus to the opening slot's button once the grid is mounted, including after
+  an editor chunk failed. Resolve the current element in the close layout effect and prevent
+  focus scrolling; a slot no longer rendered is a normal no-op.
 - Favourites are copies of sounds, kept in the workspace record and the backup file, so they
   outlive the slot they came from. A heart matches by `soundKey` from `src/lib/sound-key.ts`, the
   one source the search's duplicate hiding also uses, so every slot holding the same voice data,
@@ -1511,6 +1631,8 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
     jsdom cannot evaluate the media query.
   - A new error a user can hit gets a test that it reaches the UI as translated text, not a raw
     message.
+  - Fixtures also loaded by native Node, including `e2e/fake-midi.ts` for the CLS check, use
+    explicit `.ts` extensions on relative runtime imports.
   - A browser journey that needs MIDI installs the fake FM-1 from `e2e/fake-midi.ts` before the page
     loads and asserts the bytes it recorded. Wait for the editor to be live (its back button is
     enabled) before editing, or the edit resends the whole voice rather than one parameter.
@@ -1522,6 +1644,35 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
     once in its test, as `named-bank-library-dialog.test.tsx` does, so the focus cannot select the
     field part-way through typing.
 - Run a focused test while developing, then run the complete validation before handoff.
+- Cross-tab persistence journeys use two pages in one `BrowserContext`. Seed through the UI and
+  wait for committed IndexedDB data before opening both readers; assert the losing tab's draft
+  and the winner's whole stored snapshot. Demonstrate backup recovery before reloading unsaved
+  work. Read storage only from browser test code, wait with `expect.poll`, and never sleep for a save.
+- Backup recovery browser journeys seed and restore through file/UI actions, compare downloaded
+  contents and committed bytes, then reload a fresh context. Inject partial failure at native
+  IndexedDB's boundary: confirm saved-bank commits precede an FX abort, all FX rows roll back,
+  the workspace stays unchanged, and retry preserves edits and avoids duplicate records. Keep
+  portable fixtures free of app imports and check opaque VA/8-Bit bytes against captured fixtures.
+- Lazy-chunk recovery journeys resolve the target through the built manifest, prove it was not
+  loaded before activation, and count the actual intercepted 404s. Count document requests rather
+  than history events to verify the editor's one automatic retry. Check translated reload actions,
+  usable library controls, exact stored edits, post-reload opening and focus return. Only a module
+  fetch error naming that target may be expected; collect and fail on other page errors.
+- The browser MIDI fake matches complete identity, settings-order and live-FX requests, never a
+  vendor prefix. Use existing captured or independently packed reply fixtures; omit an automatic
+  reply to deliver it explicitly. Await the initial order exchange before clearing recorded
+  traffic, assert exact read frames and no writes/CCs, and control timeout tests with Playwright's
+  clock. A late reply after leaving Effects must change neither the rack nor its global toast.
+- Advisory FX touch journeys use native taps and `touchDrag` for swipes on both device profiles.
+  Seed named presets through UI import, require measurable list movement and verify scrolling or
+  row management never recalls a preset. Check sheet focus return and actual rack taps after it
+  closes. Live-read tests hold the fake reply to check loading focus/control locking, then deliver
+  the captured reply and assert the exact read without feedback. Keep these journeys advisory.
+- Multi-device MIDI journeys record each output separately, select ports through Settings and
+  verify the input of the same name. Disconnect/reconnect events reuse native port objects;
+  queued fake replies expire with that connection. A phrase releases held notes on the old route
+  and never resumes on another route or after panic. Check SMK bank refusal both identified and
+  unanswered; account for the bounded identity queries without filtering away forbidden traffic.
 
 ## Validation
 

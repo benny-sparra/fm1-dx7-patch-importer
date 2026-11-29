@@ -35,6 +35,9 @@ export default {
     deleteAction: 'Excluir preset',
     downloadPreset: 'Baixar preset',
     downloadAll: 'Baixar todos',
+    downloading: 'Baixando…',
+    downloadBatches:
+      'Presets de FX baixados em um ZIP. Extraia-o e importe cada arquivo JSON separadamente.',
     import: 'Importar…',
     imported: '{{count, number}} preset de FX importado. Os presets existentes foram mantidos.',
     imported_other:
@@ -45,7 +48,8 @@ export default {
     ineligible:
       'Este firmware não tem o grupo de FX compartilhado da V16. O carregamento altera somente este navegador.',
     help: 'Edite efeitos e salve presets. No V16, todas as Vozes compartilham os efeitos.',
-    orderHelp: 'Os presets contêm os controles de efeitos exibidos aqui, não a ordem dos efeitos.',
+    orderHelp:
+      'Os presets também guardam a ordem dos efeitos, depois que o FM1 a informa, e a restauram ao serem carregados.',
     readback: '“Ler do FM1” traz para cá os efeitos atuais do FM1 e sua ordem.',
     readFromFm1: 'Ler do FM1',
     readDone: 'Efeitos lidos do FM1.',
@@ -68,6 +72,7 @@ export default {
     deleted: '“{{name}}” excluído.',
     working: 'Salvando…',
     errors: {
+      download: 'Não foi possível baixar os presets de FX. Tente novamente.',
       load: 'Não foi possível ler os presets de FX. Tente novamente sem fechar esta aba.',
       write:
         'O armazenamento do navegador não conseguiu salvar a alteração. Nenhum dado existente foi substituído.',

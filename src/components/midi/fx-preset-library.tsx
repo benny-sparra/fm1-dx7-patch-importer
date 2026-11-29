@@ -48,14 +48,14 @@ import {
   fxLibraryPresetCopyName,
   FxLibraryPresetNameError,
   fxLibraryPresetNameLength,
+  sameEffectOrder,
   type FxLibraryPreset,
 } from '@/lib/fx-library-preset'
 import { FxLibraryPresetConflictError } from '@/lib/fx-library-storage'
 import {
   fxPresetFileAccept,
-  fxPresetFileName,
   FxPresetFileError,
-  makeFxPresetFile,
+  makeFxPresetDownload,
   readFxPresetFile,
 } from '@/lib/fx-preset-file'
 import { positionMenuBeside, scrollTopShowing } from '@/lib/menu-beside'
@@ -77,8 +77,18 @@ type FxPresetUndo =
   | { kind: 'delete'; preset: FxLibraryPreset }
   | { kind: 'update'; preset: FxLibraryPreset; updated: FxLibraryPreset }
 
+/** V16's effect order, where the FM1 offers it, for presets to keep and recall. */
+type PresetEffectOrder = {
+  /** The FM1's order as the rack shows it, or null while it is not known. */
+  order: readonly number[] | null
+  /** Puts the FM1's chain in `order`, as a recalled preset holds it. */
+  set: (order: readonly number[]) => void
+}
+
 type Props = {
   children?: ReactNode
+  /** The effect order presets keep and recall, where the FM1 offers it. */
+  effectOrder?: PresetEffectOrder
   fxLibrary: FxLibrary
   /** The read of the FM1's live effects, where its firmware allows it. */
   liveRead?: V16LiveEffectsRead
@@ -91,16 +101,10 @@ type Props = {
   search: string
 }
 
-function downloadPresets(presets: readonly FxLibraryPreset[]) {
-  downloadFile(
-    new Blob([makeFxPresetFile(presets)], { type: 'application/json' }),
-    fxPresetFileName,
-  )
-}
-
 /** The named FX presets beside the live rack: a list to load from and the actions on the rack. */
 export function FxPresetLibrary({
   children,
+  effectOrder,
   fxLibrary,
   liveRead,
   midi,
@@ -124,6 +128,8 @@ export function FxPresetLibrary({
   const [conflict, setConflict] = useState(false)
   const [sending, setSending] = useState(false)
   const [working, setWorking] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const downloadInFlight = useRef(false)
   // A load that changed only the rack, because the FM1 could not take it, and one that failed.
   const [loadedOnly, setLoadedOnly] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -133,9 +139,14 @@ export function FxPresetLibrary({
   const mutationInFlight = useRef(false)
   const sendInFlight = useRef(false)
   const sendAbort = useRef<AbortController | null>(null)
-  const saveCapture = useRef<Uint8Array | null>(null)
+  const recallLifetime = useRef<AbortSignal | null>(null)
+  const saveCapture = useRef<{ effects: Uint8Array; order: readonly number[] | null } | null>(null)
   const loaded = fxLibrary.presets.find((preset) => preset.id === loadedId)
-  const modified = Boolean(loaded && !bytesEqual(loaded.effects, current))
+  const chainOrder = effectOrder?.order ?? null
+  // A preset's order counts only while the FM1's is known; one without an order matches any.
+  const orderDiffers = (preset: FxLibraryPreset) =>
+    Boolean(preset.order && chainOrder && !sameEffectOrder(preset.order, chainOrder))
+  const modified = Boolean(loaded && (!bytesEqual(loaded.effects, current) || orderDiffers(loaded)))
   const route = v16EffectsRouteKey(midi.selectedOutputId, midi.effectChannel, midi.firmware)
   const sharedEffects = resolveFirmwareProfile(midi.firmware).capabilities.sharedEffects
   const eligible = midi.hasMidiOutput && sharedEffects
@@ -161,7 +172,7 @@ export function FxPresetLibrary({
   const readOffered = Boolean(
     liveRead && resolveFirmwareProfile(midi.firmware).capabilities.liveEffectsRead,
   )
-  const busy = sending || working || readingLive || fxLibrary.pending
+  const busy = sending || working || downloading || readingLive || fxLibrary.pending
   const unavailable = busy || fxLibrary.status !== 'ready'
   const blocked = busy || mode !== null
   const notReached = loadedOnly && !eligible ? (sharedEffects ? 'offline' : 'ineligible') : null
@@ -171,6 +182,13 @@ export function FxPresetLibrary({
   }, [mode])
 
   useEffect(() => onSendingChange(sending), [onSendingChange, sending])
+
+  useEffect(() => {
+    // Toasts outlive the view. A recall Undo belongs only to this uninterrupted FX route.
+    const lifetime = new AbortController()
+    recallLifetime.current = lifetime.signal
+    return () => lifetime.abort()
+  }, [eligible, route])
 
   // Recall, Undo, Revert and saving all change the loaded preset; its lit row stays in sight.
   useEffect(() => {
@@ -192,6 +210,24 @@ export function FxPresetLibrary({
     },
     [onSendingChange],
   )
+
+  const downloadPresets = async (presets: readonly FxLibraryPreset[]) => {
+    if (downloadInFlight.current) return
+    downloadInFlight.current = true
+    setDownloading(true)
+    setError('')
+    setConflict(false)
+    try {
+      const result = await makeFxPresetDownload(presets)
+      downloadFile(result.blob, result.filename)
+      if (result.batched) toast.info(t('fxPresets.downloadBatches'))
+    } catch {
+      setError(t('fxPresets.errors.download'))
+    } finally {
+      downloadInFlight.current = false
+      setDownloading(false)
+    }
+  }
 
   const run = async (operation: () => Promise<unknown>) => {
     if (mutationInFlight.current) return false
@@ -222,7 +258,7 @@ export function FxPresetLibrary({
 
   const startSave = () => {
     if (unavailable || mode !== null) return
-    saveCapture.current = current.slice()
+    saveCapture.current = { effects: current.slice(), order: chainOrder?.slice() ?? null }
     setName('')
     setMode('save')
   }
@@ -243,8 +279,10 @@ export function FxPresetLibrary({
     if (!loaded) return
     const preset = loaded
     const effects = current.slice()
+    // While the FM1's order is unknown the preset keeps its own.
+    const order = chainOrder?.slice()
     await run(async () => {
-      const updated = await fxLibrary.update(preset, effects)
+      const updated = await fxLibrary.update(preset, effects, order)
       showUndoToast(
         { kind: 'update', preset, updated },
         t('fxPresets.updated', { name: preset.name }),
@@ -257,19 +295,28 @@ export function FxPresetLibrary({
     const undone = await run(() =>
       entry.kind === 'delete'
         ? fxLibrary.restorePresets([preset])
-        : fxLibrary.update(entry.updated, preset.effects),
+        : fxLibrary.update(entry.updated, preset.effects, preset.order ?? null),
     )
     if (undone) toast.success(t('fxPresets.restored', { name: preset.name }))
     else showUndoToast(entry, successMessage)
   }
 
-  /** Puts `effects` in the rack as `presetId`, and sends them when the FM1 can take them. */
-  const recall = async (effects: Uint8Array, presetId: string, sendAgain: boolean) => {
+  /**
+   * Puts `effects` in the rack as `presetId`, and sends them when the FM1 can take them. An
+   * `order` puts the FM1's chain in that order too, through its own read and write.
+   */
+  const recall = async (
+    effects: Uint8Array,
+    presetId: string,
+    sendAgain: boolean,
+    order?: readonly number[] | null,
+  ) => {
     if (sendInFlight.current || mutationInFlight.current) return
     setError('')
     setV16Effects(effects)
     setV16EffectsPresetId(presetId)
     setLoadedOnly(!eligible)
+    if (order && eligible) effectOrder?.set(order)
     if (!eligible || (isSent(presetId, effects) && !sendAgain)) return
     const controller = new AbortController()
     sendAbort.current = controller
@@ -301,14 +348,19 @@ export function FxPresetLibrary({
     message = t('fxPresets.loaded', { name: preset.name }),
   ) => {
     if (sendInFlight.current || mutationInFlight.current) return
-    const before = { effects: current.slice(), id: loadedId }
-    const changed = preset.id !== loadedId || !bytesEqual(preset.effects, current)
-    const done = recall(preset.effects, preset.id, false)
+    const lifetime = recallLifetime.current
+    const before = { effects: current.slice(), id: loadedId, order: chainOrder?.slice() }
+    const changed =
+      preset.id !== loadedId || !bytesEqual(preset.effects, current) || orderDiffers(preset)
+    const done = recall(preset.effects, preset.id, false, preset.order)
     if (changed) {
       toast.success(message, {
         action: {
           label: t('toasts.undo'),
-          onAction: () => void recall(before.effects, before.id, true),
+          onAction: () => {
+            if (!lifetime || lifetime.aborted) return
+            void recall(before.effects, before.id, true, before.order)
+          },
         },
       })
     }
@@ -320,7 +372,7 @@ export function FxPresetLibrary({
       const captured = saveCapture.current
       if (!captured) return
       const saved = await run(async () => {
-        const record = await fxLibrary.save(name, captured)
+        const record = await fxLibrary.save(name, captured.effects, captured.order)
         setV16EffectsPresetId(record.id)
       })
       if (saved) toast.success(t('fxPresets.saved', { name: name.trim() }))
@@ -357,7 +409,13 @@ export function FxPresetLibrary({
       )
       return
     }
-    const matching = fxLibrary.presets.find((preset) => bytesEqual(preset.effects, result.effects))
+    // The preset holding exactly these effects in this order, or failing that one with no order.
+    const holding = fxLibrary.presets.filter(
+      (preset) =>
+        bytesEqual(preset.effects, result.effects) &&
+        (!preset.order || sameEffectOrder(preset.order, result.order)),
+    )
+    const matching = holding.find((preset) => preset.order) ?? holding[0]
     setV16Effects(result.effects)
     setV16EffectsPresetId(matching?.id ?? '')
     markV16EffectsSent(matching?.id ?? '', route, result.effects)
@@ -409,10 +467,10 @@ export function FxPresetLibrary({
           onSelect: () => importInput.current?.click(),
         },
         {
-          label: t('fxPresets.downloadAll'),
+          label: t(downloading ? 'fxPresets.downloading' : 'fxPresets.downloadAll'),
           Icon: Download,
-          disabled: !ordered.length || sending,
-          onSelect: () => downloadPresets(ordered),
+          disabled: !ordered.length || busy,
+          onSelect: () => void downloadPresets(ordered),
         },
       ]}
     />
@@ -522,7 +580,7 @@ export function FxPresetLibrary({
                       label: t('fxPresets.downloadPreset'),
                       Icon: Download,
                       disabled: busy,
-                      onSelect: () => downloadPresets([preset]),
+                      onSelect: () => void downloadPresets([preset]),
                     },
                     {
                       label: t('fxPresets.delete'),
@@ -718,6 +776,8 @@ export function FxPresetLibrary({
             <span className="sr-only">{t('fxPresets.sending')}</span>
           ) : readingLive ? (
             <span className="sr-only">{t('fxPresets.reading')}</span>
+          ) : downloading ? (
+            <span className="sr-only">{t('fxPresets.downloading')}</span>
           ) : notReached ? (
             <div className="px-2 pt-2">
               <InfoNotice>

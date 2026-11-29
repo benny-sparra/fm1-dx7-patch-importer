@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import de from './locales/de'
 import britishEnglish from './locales/en-GB'
 import britishEnglishAttract from './locales/en-GB-attract'
+import britishEnglishDx747 from './locales/en-GB-dx747'
 import britishEnglishEditorHelp from './locales/en-GB-editor-help'
 import britishEnglishFxPresets from './locales/en-GB-fx-presets'
 import britishEnglishHelp from './locales/en-GB-help'
@@ -65,6 +66,11 @@ const lazyBritishEnglish = [
     strings: britishEnglishKeyboard,
   },
   {
+    module: '@/i18n/dx747',
+    reader: '/src/components/midi/dx747-part-status.tsx',
+    strings: britishEnglishDx747,
+  },
+  {
     module: '@/i18n/official-open',
     reader: '/src/components/midi/official-open-track-status.tsx',
     strings: britishEnglishOfficialOpen,
@@ -80,7 +86,8 @@ const en = lazyBritishEnglish.reduce<Strings>(
   typeof britishEnglishLibrarianDialogs &
   typeof britishEnglishHelp &
   typeof britishEnglishKeyboard &
-  typeof britishEnglishOfficialOpen
+  typeof britishEnglishOfficialOpen &
+  typeof britishEnglishDx747
 
 const resources = {
   de: { translation: de },

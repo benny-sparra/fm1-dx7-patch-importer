@@ -18,8 +18,7 @@ export default {
       'Gire SELECT até Replace e pressione SEL para salvar os 32 sons, ou pressione HOME para cancelar. Eles também substituem de forma permanente os presets de fábrica desse banco.',
     bankFm1VaNote:
       'Se o seu FM1 usa o firmware da Baud Girl, ele pergunta “Replace Bank A?” e começa no banco A. Gire ALGORITHM até o banco de destino, depois SELECT até Replace, e pressione SEL.',
-    bankOfficialOpenNote:
-      'O firmware Open da M-VAVE ignora bancos DX7, então enviar este banco não altera os projetos dele.',
+    bankOfficialOpenTitle: 'O firmware Open da M-VAVE ignora bancos DX7, então nenhum é enviado',
     bankSmk37Title: 'O SMK-37 salvaria um banco sobre seus presets, então nenhum é enviado',
     bankDx747Title: 'O DX747 não aceita bancos por MIDI, então nenhum é enviado',
     bankFeluccaNote:
@@ -639,6 +638,8 @@ export default {
       review:
         'Clique em um som para ouvi-lo no FM1. Sua biblioteca continua como está até você substituir algo.',
       destination: 'Escolha para onde vão os sons.',
+      sourceRead: 'Escolha o que ler do {{device}}. A leitura não muda nada nele.',
+      read: 'Escolha o que ler e depois Ler. Nada muda no {{device}}.',
     },
     sourceLegend: 'O que está enviando',
     sources: {
@@ -646,6 +647,10 @@ export default {
       fm1Hint: 'Um banco de 32 sons, enviado com GLOBE → Export.',
       patch: 'Um som de outro dispositivo',
       patchHint: 'Do Dexed, de um DX7 ou de outro editor.',
+      library: 'Um banco da biblioteca',
+      libraryHint: '32 sons da biblioteca DX7 do {{device}}.',
+      track: 'O som de uma faixa',
+      trackHint: 'O som que uma faixa DX7 do {{device}} toca.',
     },
     stepsHeading: 'Etapas',
     steps: {
@@ -655,6 +660,10 @@ export default {
       patchConnect:
         'Conecte o dispositivo, ou abra o Dexed ou o outro editor, com a saída MIDI chegando a este computador.',
       patchSend: 'Envie dele um som como dump DX7 de uma única voz.',
+      readConnect: 'Conecte o {{device}} por USB e ative o MIDI, com ele como saída e entrada.',
+      readNextBank: 'Escolha Avançar, um dos quatro bancos da biblioteca e depois Ler.',
+      readNextTrack: 'Escolha Avançar, uma faixa DX7 e depois Ler.',
+      readUnchanged: 'O editor só lê: nada muda no {{device}}.',
     },
     startFm1: 'Agora abra GLOBE no FM1, escolha Export e depois um banco.',
     startPatch: 'Agora envie o som como dump DX7 de uma única voz.',
@@ -695,6 +704,30 @@ export default {
     noBanks:
       'Um som só pode substituir outro que já esteja em um banco. Adicione primeiro um banco com sons.',
     replace: 'Substituir',
+    read: {
+      bankLegend: 'Banco da biblioteca a ler',
+      bank: 'Banco {{number}}',
+      trackLegend: 'Faixa a ler',
+      track: 'Faixa {{track}}',
+      noDx7Tracks:
+        'Nenhuma faixa do {{device}} usa DX7. Mude o motor de uma faixa para DX7 para ler o som dela.',
+      noPorts:
+        'Escolha o {{device}} como saída e entrada MIDI, com SysEx permitido, para ler dele.',
+      readBank: 'Ler banco {{number}}',
+      readTrack: 'Ler faixa {{track}}',
+      reading: 'Lendo…',
+      readBankDone: '32 sons lidos, começando por “{{patch}}”. Escolha Avançar para ouvi-los.',
+      readVoiceDone: '“{{patch}}” lido. Escolha Avançar para ouvi-lo.',
+      tryAgain: 'Tentar de novo',
+      errors: {
+        noReply: 'O {{device}} não respondeu. Verifique a conexão e tente de novo.',
+        refused: 'O {{device}} recusou a leitura. Tente de novo.',
+        sendFailed:
+          'Não foi possível enviar o pedido ao {{device}}. Verifique a conexão MIDI dele.',
+        unexpected: 'O que o {{device}} enviou não é um som nem um banco DX7. Tente de novo.',
+        tracks: 'Não foi possível ler as faixas do {{device}}.',
+      },
+    },
   },
   bankFile: {
     legend: 'Bancos deste arquivo',
@@ -1031,7 +1064,7 @@ export default {
     synthAlt: 'Painel frontal do sintetizador M-VAVE FM1',
     unsupportedTitle: 'Navegador não compatível.',
     unsupportedBody:
-      'Este bibliotecário precisa de um navegador compatível com Web MIDI e SysEx, como Chrome, Edge, Firefox ou Opera. O Chrome no Android também funciona.',
+      'Este bibliotecário precisa de um navegador compatível com Web MIDI e SysEx, como Chrome, Edge, Firefox, Opera ou Vivaldi. O Chrome no Android também funciona.',
     localOnly: 'Seus sons ficam neste navegador',
     projectLinks: 'Links do projeto',
     firmwareLink: 'Firmwares do FM1',
@@ -1048,6 +1081,7 @@ export default {
     firmware: 'Firmware do FM1',
     firmwareChecking: 'Verificando…',
     firmwareUnidentified: 'Não identificado',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -1076,7 +1110,7 @@ export default {
     savedInBrowser: 'Seus bancos ficam salvos neste navegador. Faça backup em Ações da biblioteca.',
     unsupportedTitle: 'Este navegador não consegue se conectar ao FM1.',
     unsupportedBody:
-      'Abra esta página no Chrome, Edge ou Firefox em um computador, ou no Chrome no Android.',
+      'Abra esta página no Chrome, Edge, Firefox, Opera ou Vivaldi em um computador, ou no Chrome no Android.',
     stillWorks: 'Mesmo assim, você pode navegar pelos sons e editá-los aqui.',
     fullGuide: 'Guia completo',
     start: 'Começar a editar',
@@ -1263,6 +1297,9 @@ export default {
     fm1VaBadgeLabel: 'Firmware da Baud Girl, {{release}}',
     fm1VaBadgeTitle:
       'O FM1 usa o firmware da Baud Girl (FM-1+VA), {{release}}. Os sons que você toca chegam como alterações não salvas, então nunca sobrescrevem um preset.',
+    donnerBadgeLabel: 'Firmware da Donner, {{release}}',
+    donnerBadgeTitle:
+      'O POCKET FM usa o firmware original da Donner, {{release}}, baseado na V15 da M-VAVE. Os sons que você toca vão para o buffer de edição dele.',
     mvaveBadgeLabel: 'Firmware da M-VAVE, {{release}}',
     mvaveBadgeTitle:
       'O FM1 usa o firmware original da M-VAVE, {{release}}. Os sons que você toca vão para o buffer de edição dele.',
@@ -1270,7 +1307,7 @@ export default {
       'O FM1 usa o firmware original da M-VAVE, {{release}}: oito Voices, cada uma no seu próprio canal, com um único grupo de FX compartilhado. Os sons que você toca vão para o buffer de edição dele.',
     officialOpenBadgeLabel: 'Firmware Open da M-VAVE, {{release}}',
     officialOpenBadgeTitle:
-      'O FM1 usa o firmware Open da M-VAVE, {{release}}, uma groovebox de oito faixas. Um som em que você clica ou que edita vai para a faixa do canal de notas quando essa faixa usa DX7. Ele ignora bancos DX7, e os controles de efeito não enviam nada, porque ele os trataria como mudanças nas faixas.',
+      'Firmware Open da M-VAVE, {{release}}, uma groovebox de oito faixas. Um som em que você clica ou que edita vai para a faixa do canal de notas quando essa faixa usa DX7. Ele ignora bancos DX7, e os controles de efeito não enviam nada, porque ele os trataria como mudanças nas faixas.',
     dx747BadgeLabel: 'Firmware DX747, {{release}}',
     dx747BadgeTitle:
       'O FM1 usa o DX747, {{release}}: até oito partes, cada uma em seu próprio canal. Um som em que você clica ou que edita vai para a parte do canal de notas. Ele não aceita bancos, e o editor não envia Program Change nem controles de efeito.',
@@ -1292,7 +1329,7 @@ export default {
       insecureContext:
         'O Web MIDI precisa de uma conexão segura. Abra o editor por HTTPS ou localhost.',
       unsupportedBrowser:
-        'Este navegador não é compatível com Web MIDI. Use um navegador como Chrome, Edge ou Firefox.',
+        'Este navegador não é compatível com Web MIDI. Use um navegador como Chrome, Edge, Firefox, Opera ou Vivaldi.',
       permissionDenied:
         'O acesso MIDI foi bloqueado. Permita o acesso MIDI e SysEx para este site e conecte novamente. No Firefox, aceite o complemento de permissão do site quando ele for oferecido.',
       enableFailed:
@@ -1533,6 +1570,9 @@ export default {
     deleteConfirm: 'Excluir “{{name}}” permanentemente deste navegador?',
     loadConfirm: 'Substituir os 32 sons de “{{bank}}” por “{{name}}”?',
     replaceAction: 'Substituir sons',
+    conflict:
+      'Este banco salvo foi alterado ou excluído em outra aba. Suas edições continuam aqui. Recarregue os bancos salvos e reabra os detalhes para conferir a versão mais recente.',
+    reload: 'Recarregar bancos salvos',
     operationFailed: 'A operação do banco salvo falhou.',
     openFailed: 'Não foi possível abrir os bancos salvos. Recarregue a página e tente novamente.',
     loadFailed: 'Não foi possível carregar os bancos salvos do armazenamento do navegador.',
@@ -1605,6 +1645,18 @@ export default {
         'Não foi possível salvar os presets de FX deste backup, então sua biblioteca não foi substituída e nenhum preset de FX foi adicionado. Os bancos salvos deste backup foram adicionados antes e foram mantidos.',
     },
   },
+  dx747Parts: {
+    line: 'Parte {{part}} ({{name}})',
+    lineLayer: 'Parte {{part}}, camada {{layer}} de {{layers}} ({{name}})',
+    partHelp:
+      'Um som que você clica ou abre vai para esta parte, no canal de notas {{channel}}, como edição não salva. Numa parte com várias camadas, ele substitui a camada selecionada no FM1; selecione outra lá para enviar a ela.',
+    noPart: 'Nenhuma parte no canal {{channel}}',
+    noPartHelp:
+      'Nenhuma parte do DX747 usa o canal de notas {{channel}}, então os sons não são enviados. Escolha o canal de uma parte como canal de notas nas configurações MIDI, ou dê o canal {{channel}} a uma parte no FM1.',
+    helpLabel: 'Partes do DX747',
+    sent: '“{{name}}” enviado para a parte {{part}}.',
+    sentLayer: '“{{name}}” enviado para a parte {{part}}, camada {{layer}} de {{layers}}.',
+  },
   officialOpenTracks: {
     sent: '“{{name}}” enviado para a faixa {{track}}. Salve o projeto no FM1 para mantê-lo.',
     noTrack:
@@ -1613,6 +1665,12 @@ export default {
       'A faixa {{track}} usa {{engine}}, que não aceita um som, então nada foi enviado. Coloque a faixa {{track}} em DX7 no FM1 ou escolha o canal de notas de uma faixa que use DX7.',
     unread:
       'O FM1 não informou qual motor a faixa {{track}} usa, então o som não foi enviado. Verifique se o FM1 está conectado e tente de novo.',
+    sentSmk37:
+      '“{{name}}” enviado para a faixa {{track}}. Salve o projeto no SMK-37 para mantê-lo.',
+    notDx7Smk37:
+      'A faixa {{track}} usa {{engine}}, que não aceita um som, então nada foi enviado. Coloque a faixa {{track}} em DX7 no SMK-37 ou escolha o canal de notas de uma faixa que use DX7.',
+    unreadSmk37:
+      'O SMK-37 não informou qual motor a faixa {{track}} usa, então o som não foi enviado. Verifique se o SMK-37 está conectado e tente de novo.',
   },
   attract: {
     pressAnyKey: 'PRESSIONE QUALQUER TECLA',

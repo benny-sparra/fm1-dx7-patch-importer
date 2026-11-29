@@ -1,10 +1,12 @@
 import {
   assertOfficialOpenToken,
+  OfficialOpenReadError,
   officialOpenChecksum,
   officialOpenHeader,
   packSevenBitStream,
   parseOfficialOpenReply,
   type OfficialOpenLink,
+  type OfficialOpenReadProblem,
 } from './official-open-transfer'
 
 /**
@@ -38,11 +40,28 @@ export type OfficialOpenExportKind = keyof typeof exportKinds
 const chunkBytes = 64
 
 /** `F0 7D 46 4D 02 <command> <token lo> <token hi> <packed payload> <checksum> F7`. */
-function makeRequest(command: number, token: number, payload: readonly number[] = []) {
+function makeTransferRequest(command: number, token: number, payload: readonly number[] = []) {
   assertOfficialOpenToken(token)
   const body = [...officialOpenHeader.slice(1), command, token & 0x7f, token >> 7]
   body.push(...packSevenBitStream(payload))
   return Uint8Array.of(0xf0, ...body, officialOpenChecksum(body), 0xf7)
+}
+
+/**
+ * DX747's three reads approved on 2026-11-28 (AGENTS.md, "MIDI"), which share this framing: HELLO
+ * (23), STATE_CRC (24), and command 1 for its state image, kind 5 and target 0. Each is a fixed
+ * command and payload, so nothing but these can be built for DX747 (`dx747-state.ts`); its chunks
+ * and cancel are Official Open's own commands 2 and 6.
+ */
+const dx747Reads = {
+  hello: [23, []],
+  stateCrc: [24, []],
+  stateImage: [beginExportCommand, [5, 0]],
+} as const satisfies Record<string, readonly [number, readonly number[]]>
+
+export function makeDx747ReadRequest(token: number, read: keyof typeof dx747Reads) {
+  const [command, payload] = dx747Reads[read]
+  return makeTransferRequest(command, token, payload)
 }
 
 /** Command 1: starts an export of `kind` for track `target` (0–7), or bank `target` (0–3). */
@@ -57,7 +76,7 @@ export function makeOfficialOpenBeginExportRequest(
       `An Official Open ${kind} export has ${targets} targets; received ${target}.`,
     )
   }
-  return makeRequest(beginExportCommand, token, [number, target])
+  return makeTransferRequest(beginExportCommand, token, [number, target])
 }
 
 /** Command 2: `count` bytes (1–64) of the export in progress, from `offset`. */
@@ -68,12 +87,12 @@ export function makeOfficialOpenReadChunkRequest(token: number, offset: number, 
   if (!Number.isInteger(count) || count < 1 || count > chunkBytes) {
     throw new RangeError(`An Official Open chunk is 1 to ${chunkBytes} bytes; received ${count}.`)
   }
-  return makeRequest(readChunkCommand, token, [offset & 0xff, offset >> 8, count])
+  return makeTransferRequest(readChunkCommand, token, [offset & 0xff, offset >> 8, count])
 }
 
 /** Command 6: ends the transfer in progress, which frees the FM1's buffer. */
 export function makeOfficialOpenCancelRequest(token: number) {
-  return makeRequest(cancelCommand, token)
+  return makeTransferRequest(cancelCommand, token)
 }
 
 /** Command 9: the name of project slot `slot` (0–15). */
@@ -81,31 +100,15 @@ export function makeOfficialOpenSlotNameRequest(token: number, slot: number) {
   if (!Number.isInteger(slot) || slot < 0 || slot > 15) {
     throw new RangeError(`An Official Open project slot is 0 to 15; received ${slot}.`)
   }
-  return makeRequest(slotNameCommand, token, [slot])
+  return makeTransferRequest(slotNameCommand, token, [slot])
 }
 
 /** Command 22: what this release can do, with no payload. */
 export function makeOfficialOpenCapabilitiesRequest(token: number) {
-  return makeRequest(capabilitiesCommand, token)
+  return makeTransferRequest(capabilitiesCommand, token)
 }
 
-export type OfficialOpenReadProblem =
-  'cancelled' | 'no-reply' | 'refused' | 'send-failed' | 'unexpected'
-
-/** A read that did not finish. `status` is the FM1's, when it refused. */
-export class OfficialOpenReadError extends Error {
-  readonly problem: OfficialOpenReadProblem
-  readonly status: number | undefined
-
-  constructor(problem: OfficialOpenReadProblem, message: string, status?: number) {
-    super(message)
-    this.name = 'OfficialOpenReadError'
-    this.problem = problem
-    this.status = status
-  }
-}
-
-type ReadOptions = {
+export type TransferReadOptions = {
   /** How many times to send a request before giving up. */
   attempts?: number
   /** Aborted when the ports change or MIDI is switched off. */
@@ -120,11 +123,11 @@ type ReadOptions = {
  * Sends the request `makeRequestFor(token)` builds and resolves with the data of its reply, asking
  * again with the same token when no answer comes within `timeoutMs`, as the Workbench does.
  */
-function exchange(
+export function exchangeTransfer(
   link: OfficialOpenLink,
   command: number,
   makeRequestFor: (token: number) => Uint8Array,
-  { attempts = 3, signal, takeToken, timeoutMs = 1000 }: ReadOptions,
+  { attempts = 3, signal, takeToken, timeoutMs = 1000 }: TransferReadOptions,
 ) {
   const token = takeToken()
   const request = makeRequestFor(token)
@@ -186,7 +189,7 @@ function exchange(
   })
 }
 
-type ExportRead = ReadOptions & {
+type ExportRead = TransferReadOptions & {
   kind: OfficialOpenExportKind
   /** The track (0–7) of a voice or sound, or the bank (0–3) of a bank. */
   target: number
@@ -194,15 +197,18 @@ type ExportRead = ReadOptions & {
 
 /**
  * Reads one export from the FM1 with commands 1 and 2, 64 bytes at a time, and resolves with its
- * bytes exactly as the FM1 sends them. The size the FM1 reports must be the kind's size, and every
- * chunk must come back whole. The transfer is ended with command 6 once it has finished or failed,
- * so the FM1 frees its buffer, but not when it was aborted: the ports may have changed by then, and
- * the FM1 frees an idle transfer itself after 10 s. Nothing is sent that changes the FM1.
+ * bytes exactly as the FM1 sends them. `begin` builds the command 1 that starts it, the size the
+ * FM1 reports must be `size`, and every chunk must come back whole. The transfer is ended with
+ * command 6 once it has finished or failed, so the FM1 frees its buffer, but not when it was
+ * aborted: the ports may have changed by then, and the FM1 frees an idle transfer itself after
+ * 10 s. Nothing is sent that changes the FM1. DX747's state image shares it (`dx747-state.ts`).
  */
-export async function readOfficialOpenExport(link: OfficialOpenLink, read: ExportRead) {
-  const { kind, target } = read
-  const { size } = exportKinds[kind]
-
+export async function readTransferExport(
+  link: OfficialOpenLink,
+  begin: (token: number) => Uint8Array,
+  size: number,
+  read: TransferReadOptions,
+) {
   const endTransfer = () => {
     try {
       link.send(makeOfficialOpenCancelRequest(read.takeToken()))
@@ -213,24 +219,19 @@ export async function readOfficialOpenExport(link: OfficialOpenLink, read: Expor
 
   let begun = false
   try {
-    const started = await exchange(
-      link,
-      beginExportCommand,
-      (token) => makeOfficialOpenBeginExportRequest(token, kind, target),
-      read,
-    )
+    const started = await exchangeTransfer(link, beginExportCommand, begin, read)
     begun = true
     if (started.length !== 2 || (started[0] | (started[1] << 8)) !== size) {
       throw new OfficialOpenReadError(
         'unexpected',
-        `The FM1 reported a ${kind} of an unexpected size.`,
+        'The FM1 reported an export of an unexpected size.',
       )
     }
 
     const bytes = new Uint8Array(size)
     for (let offset = 0; offset < size; offset += chunkBytes) {
       const count = Math.min(chunkBytes, size - offset)
-      const chunk = await exchange(
+      const chunk = await exchangeTransfer(
         link,
         readChunkCommand,
         (token) => makeOfficialOpenReadChunkRequest(token, offset, count),
@@ -254,6 +255,17 @@ export async function readOfficialOpenExport(link: OfficialOpenLink, read: Expor
   }
 }
 
+/** Reads one Official Open export of `kind` for `target` (`readTransferExport`). */
+export function readOfficialOpenExport(link: OfficialOpenLink, read: ExportRead) {
+  const { kind, target } = read
+  return readTransferExport(
+    link,
+    (token) => makeOfficialOpenBeginExportRequest(token, kind, target),
+    exportKinds[kind].size,
+    read,
+  )
+}
+
 /** What command 22 says a release can do. */
 export type OfficialOpenCapabilities = {
   /** The capability reply's own version, 1 on V14. */
@@ -273,9 +285,9 @@ const capabilitiesLength = 9
 /** Asks command 22. Releases before V14 refuse it, which rejects with `problem` `refused`. */
 export async function readOfficialOpenCapabilities(
   link: OfficialOpenLink,
-  options: ReadOptions,
+  options: TransferReadOptions,
 ): Promise<OfficialOpenCapabilities> {
-  const fields = await exchange(
+  const fields = await exchangeTransfer(
     link,
     capabilitiesCommand,
     makeOfficialOpenCapabilitiesRequest,
@@ -310,11 +322,11 @@ const emptySlotStatus = 1
 export async function readOfficialOpenSlotName(
   link: OfficialOpenLink,
   slot: number,
-  options: ReadOptions,
+  options: TransferReadOptions,
 ) {
   let fields: number[]
   try {
-    fields = await exchange(
+    fields = await exchangeTransfer(
       link,
       slotNameCommand,
       (token) => makeOfficialOpenSlotNameRequest(token, slot),

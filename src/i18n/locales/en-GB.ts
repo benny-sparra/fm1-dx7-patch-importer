@@ -13,8 +13,7 @@ export default {
       'Turn SELECT to Replace and press SEL to store the 32 patches, or press HOME to cancel. They also replace that bank’s factory presets permanently.',
     bankFm1VaNote:
       'If your FM1 runs Baud Girl’s firmware, it asks “Replace Bank A?” instead, starting on bank A. Turn ALGORITHM to the destination bank, then turn SELECT to Replace and press SEL.',
-    bankOfficialOpenNote:
-      'M-VAVE’s Open firmware ignores DX7 banks, so sending this bank does not change its projects.',
+    bankOfficialOpenTitle: 'M-VAVE’s Open firmware ignores DX7 banks, so none is sent',
     bankSmk37Title: 'The SMK-37 would save a bank over its presets, so none is sent',
     bankDx747Title: 'DX747 takes no bank over MIDI, so none is sent',
     bankFeluccaNote: 'Felucca ignores DX7 banks, so sending this bank does not change its presets.',
@@ -236,7 +235,7 @@ export default {
     synthAlt: 'M-VAVE FM1 synthesiser front panel',
     unsupportedTitle: 'Unsupported browser.',
     unsupportedBody:
-      'This librarian needs a browser that supports Web MIDI and SysEx, such as Chrome, Edge, Firefox, or Opera. Chrome on Android works too.',
+      'This librarian needs a browser that supports Web MIDI and SysEx, such as Chrome, Edge, Firefox, Opera, or Vivaldi. Chrome on Android works too.',
     localOnly: 'Your patches stay in this browser',
     projectLinks: 'Project links',
     firmwareLink: 'FM1 firmware',
@@ -253,6 +252,7 @@ export default {
     firmware: 'FM1 firmware',
     firmwareChecking: 'Checking…',
     firmwareUnidentified: 'Not identified',
+    firmwareDonner: 'Donner {{identity}}',
     firmwareMvave: 'M-VAVE {{identity}}',
     firmwareFm1Va: 'Baud Girl {{identity}}',
     firmwareOfficialOpen: 'M-VAVE Open {{identity}}',
@@ -303,6 +303,9 @@ export default {
     fm1VaBadgeLabel: 'Baud Girl firmware, {{release}}',
     fm1VaBadgeTitle:
       'The FM1 runs Baud Girl’s firmware (FM-1+VA), {{release}}. Patches you play reach it as unsaved edits, so they never overwrite a preset.',
+    donnerBadgeLabel: 'Donner firmware, {{release}}',
+    donnerBadgeTitle:
+      'This POCKET FM runs Donner’s own firmware, {{release}}, built from M-VAVE’s V15. Patches you play go to its edit buffer.',
     mvaveBadgeLabel: 'M-VAVE firmware, {{release}}',
     mvaveBadgeTitle:
       'The FM1 runs M-VAVE’s own firmware, {{release}}. Patches you play go to its edit buffer.',
@@ -310,7 +313,7 @@ export default {
       'The FM1 runs M-VAVE’s own firmware, {{release}}: eight Voices, each on its own channel, sharing one FX group. Patches you play go to its edit buffer.',
     officialOpenBadgeLabel: 'M-VAVE Open firmware, {{release}}',
     officialOpenBadgeTitle:
-      'The FM1 runs M-VAVE’s Open firmware, {{release}}, an eight-track groovebox. A patch you click or edit goes to the track on the note channel when that track runs DX7. It ignores DX7 banks, and the effect controls send nothing, since it would take them as changes to its tracks.',
+      'M-VAVE’s Open firmware, {{release}}, an eight-track groovebox. A patch you click or edit goes to the track on the note channel when that track runs DX7. It ignores DX7 banks, and the effect controls send nothing, since it would take them as changes to its tracks.',
     dx747BadgeLabel: 'DX747 firmware, {{release}}',
     dx747BadgeTitle:
       'The FM1 runs DX747, {{release}}: up to eight parts, each on its own channel. A patch you click or edit goes to the part on the note channel. It takes no bank, and the editor sends no Program Change or effect controls.',
@@ -331,7 +334,7 @@ export default {
       insecureContext:
         'Web MIDI needs a secure connection. Open the editor over HTTPS or localhost.',
       unsupportedBrowser:
-        'This browser does not support Web MIDI. Use a browser such as Chrome, Edge, or Firefox.',
+        'This browser does not support Web MIDI. Use a browser such as Chrome, Edge, Firefox, Opera, or Vivaldi.',
       permissionDenied:
         'MIDI access was blocked. Allow MIDI and SysEx access for this site, then connect again. In Firefox, accept the site permission add-on when it is offered.',
       enableFailed: 'MIDI could not be started. Check the device connection, then try again.',

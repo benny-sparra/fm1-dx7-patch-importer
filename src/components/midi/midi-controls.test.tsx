@@ -111,6 +111,13 @@ describe('MidiSettingsMenu firmware', () => {
     expect(screen.getByText('M-VAVE SMK-37 Pro_015')).toBeTruthy()
   })
 
+  it('names Donner’s firmware by Donner’s name, not M-VAVE’s', () => {
+    renderSettings({ identity: 'POCKET FM_015', kind: 'mvave' })
+
+    expect(screen.getByText('Donner POCKET FM_015')).toBeTruthy()
+    expect(screen.queryByText(/M-VAVE POCKET FM/)).toBeNull()
+  })
+
   it('asks for the FM1 as the input when no input can hear its answer', () => {
     renderSettings({ kind: 'unidentified' }, '')
 
@@ -291,6 +298,42 @@ describe('MidiFirmwareBadge', () => {
     expect(screen.getByText('Firmware de M-VAVE, V15')).toBeTruthy()
   })
 
+  it('names Donner’s POCKET FM with Donner’s release number', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'POCKET FM_015', kind: 'mvave' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Donner firmware, 015')).toBeTruthy()
+    expect(container.textContent).toContain('DONNERPOCKET FM015')
+    expect(
+      screen.getByTitle(
+        /^This POCKET FM runs Donner’s own firmware, 015, built from M-VAVE’s V15\./,
+      ),
+    ).toBeTruthy()
+  })
+
+  it('names Donner’s firmware in German', async () => {
+    await setLocale('de')
+
+    render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'POCKET FM_015', kind: 'mvave' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Firmware von Donner, 015')).toBeTruthy()
+  })
+
   it('names Hügelton Instruments and Felucca with its release', () => {
     const { container } = render(
       <MidiFirmwareBadge
@@ -336,9 +379,25 @@ describe('MidiFirmwareBadge', () => {
 
     expect(screen.getByText('M-VAVE Open firmware, V12')).toBeTruthy()
     expect(container.textContent).toContain('M-VAVEOPENV12')
-    expect(
-      screen.getByTitle(/^The FM1 runs M-VAVE’s Open firmware, V12, an eight-track/),
-    ).toBeTruthy()
+    expect(screen.getByTitle(/^M-VAVE’s Open firmware, V12, an eight-track/)).toBeTruthy()
+  })
+
+  it('names SMK37 OPEN as M-VAVE’s Official Open with its release', () => {
+    const { container } = render(
+      <MidiFirmwareBadge
+        midi={{
+          firmware: { identity: 'SMK-37 Pro_8000001', kind: 'official-open' },
+          isConnecting: false,
+          midiAccess: true,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('M-VAVE Open firmware, V1')).toBeTruthy()
+    expect(container.textContent).toContain('M-VAVEOPENV1')
+    expect(screen.getByTitle(/^M-VAVE’s Open firmware, V1, an eight-track/).title).not.toMatch(
+      /FM1/,
+    )
   })
 
   it('names DX747 as its maker’s firmware, with the name it reports', () => {

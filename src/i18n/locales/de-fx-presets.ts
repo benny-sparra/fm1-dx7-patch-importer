@@ -34,6 +34,9 @@ export default {
     deleteAction: 'Preset löschen',
     downloadPreset: 'Preset herunterladen',
     downloadAll: 'Alle herunterladen',
+    downloading: 'Wird heruntergeladen…',
+    downloadBatches:
+      'FX-Presets als ZIP heruntergeladen. Entpacke sie und importiere dann jede JSON-Datei einzeln.',
     import: 'Importieren…',
     imported: '{{count, number}} FX-Preset importiert. Vorhandene Presets wurden behalten.',
     imported_other: '{{count, number}} FX-Presets importiert. Vorhandene Presets wurden behalten.',
@@ -43,7 +46,8 @@ export default {
     ineligible:
       'Diese Firmware hat keine gemeinsame V16-FX-Gruppe. Das Laden ändert nur diesen Browser.',
     help: 'Effekte bearbeiten und Presets speichern. Bei V16 teilen sich alle Voices die Effekte.',
-    orderHelp: 'Presets enthalten die hier gezeigten Effektregler, nicht die Effekt-Reihenfolge.',
+    orderHelp:
+      'Presets speichern auch die Effekt-Reihenfolge, sobald der FM1 sie geliefert hat, und stellen sie beim Laden wieder her.',
     readback: '„Vom FM1 lesen“ holt die aktuellen Effekte des FM1 und ihre Reihenfolge hierher.',
     readFromFm1: 'Vom FM1 lesen',
     readDone: 'Die Effekte wurden vom FM1 gelesen.',
@@ -68,6 +72,7 @@ export default {
     deleted: '„{{name}}“ gelöscht.',
     working: 'Wird gespeichert…',
     errors: {
+      download: 'Die FX-Presets konnten nicht heruntergeladen werden. Versuche es erneut.',
       load: 'FX-Presets konnten nicht gelesen werden. Versuche es erneut, ohne diesen Tab zu schließen.',
       write:
         'Der Browser konnte diese Änderung nicht speichern. Keine vorhandenen Daten wurden ersetzt.',
