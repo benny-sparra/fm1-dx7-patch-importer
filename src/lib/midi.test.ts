@@ -403,6 +403,16 @@ describe('resolveMidiPortSelection', () => {
     expect(resolveMidiPortSelection(ports, '', 'connected')).toBe('24:0')
   })
 
+  it('prefers a port named Felucca, as an FM1 on Felucca lists itself, over other devices', () => {
+    const ports = [
+      port('14:0', 'Midi Through Port-0'),
+      port('20:0', 'USB MIDI Interface'),
+      port('24:0', 'Felucca MIDI 1'),
+    ]
+
+    expect(resolveMidiPortSelection(ports, '', 'connected')).toBe('24:0')
+  })
+
   it('prefers a port named for the SMK-37 over other devices when choosing automatically', () => {
     const ports = [port('usb', 'USB MIDI Interface'), port('smk', 'MIDIIN2 (SMK-37 Pro)')]
 
