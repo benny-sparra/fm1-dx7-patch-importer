@@ -18,6 +18,7 @@ import {
   eightBitFromEditorParameters,
   eightBitKeyChoice,
   eightBitKeyMarked,
+  eightBitParameterChanges,
   eightBitParameterCount,
   eightBitRow,
   eightBitRows,
@@ -597,5 +598,62 @@ describe('8-Bit rows: the Pattern captures on FM-1_098', () => {
       expect({ name, voice: saved.voice }).toEqual({ name, voice })
       expect({ name, record: saved.record }).toEqual({ name, record })
     }
+  })
+})
+
+describe('8-Bit rows: live parameter changes', () => {
+  const parameters = () =>
+    makeEightBitEditorParameters(nesRock.voice, nesRock.record, makeDefaultFm1Effects())
+  const edited = (changes: Partial<Record<EightBitRowId, number>>) => {
+    const next = parameters()
+    for (const [id, value] of Object.entries(changes))
+      next[eightBitRow(id as EightBitRowId).index] = value
+    return next
+  }
+  const editBuffer = unpackDx7Voice({ data: nesRock.voice, name: '' })
+
+  it('sends every field byte as the edit buffer holds it when what the FM1 plays is unknown', () => {
+    const changes = eightBitParameterChanges(nesRock.voice, nesRock.record, null, parameters())
+    expect(changes.length).toBeGreaterThan(100)
+    expect(changes.map(([parameter]) => parameter)).toEqual(
+      expect.arrayContaining([0, 13, 35, 61, 77, 78, 124, 125]),
+    )
+    for (const [parameter, value] of changes) {
+      expect({ parameter, value }).toEqual({ parameter, value: editBuffer[parameter] })
+    }
+  })
+
+  it('sends one field as its whole edit-buffer byte, keeping the byte’s other bits', () => {
+    const before = parameters()
+    const changes = eightBitParameterChanges(
+      nesRock.voice,
+      nesRock.record,
+      before,
+      edited({ leadNoteEngine: 1 }),
+    )
+    expect(changes).toEqual([[35, editBuffer[35] | 0b10]])
+  })
+
+  it('sends both bytes of a field split across two', () => {
+    const changes = eightBitParameterChanges(
+      nesRock.voice,
+      nesRock.record,
+      parameters(),
+      edited({ bassPattern: 17 }),
+    )
+    expect(changes).toEqual([
+      [77, (editBuffer[77] & ~0b11) | 0b10],
+      [78, (editBuffer[78] & ~0b111) | 0b001],
+    ])
+  })
+
+  it('sends nothing for a field of the record, which no parameter reaches', () => {
+    const changes = eightBitParameterChanges(
+      nesRock.voice,
+      nesRock.record,
+      parameters(),
+      edited({ bassWave: 9, key: eightBitKeyMarked + 2, drumsLevel: 40 }),
+    )
+    expect(changes).toEqual([])
   })
 })

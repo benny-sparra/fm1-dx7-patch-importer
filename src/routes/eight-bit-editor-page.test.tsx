@@ -22,6 +22,24 @@ import { renderWithToasts } from '@/test/render-with-toasts'
 
 type Midi = ComponentProps<typeof EightBitEditorPage>['midi']
 
+/** Offers `eightBitParameterChanges`, which no firmware lists until a hardware run confirms it. */
+const voiceFields = vi.hoisted(() => ({ offered: false }))
+vi.mock('@/lib/firmware-profile', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/firmware-profile')>()
+  return {
+    ...actual,
+    resolveFirmwareProfile: (...args: Parameters<typeof actual.resolveFirmwareProfile>) => {
+      const profile = actual.resolveFirmwareProfile(...args)
+      return voiceFields.offered
+        ? {
+            ...profile,
+            capabilities: { ...profile.capabilities, eightBitParameterChanges: true },
+          }
+        : profile
+    },
+  }
+})
+
 beforeAll(() => {
   window.scrollTo = vi.fn()
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -33,6 +51,7 @@ beforeAll(() => {
 })
 
 afterEach(async () => {
+  voiceFields.offered = false
   cleanup()
   await setLocale('en-GB')
 })
@@ -73,6 +92,7 @@ function setup({
     firmware: { identity: firmware, kind: 'fm1-va' },
     logStore: new MidiLogStore([]),
     sendEffectParameter: vi.fn(() => true),
+    sendParameter: vi.fn(() => true),
     // As useMidi does, through the output in use.
     sendProgramChange: vi.fn((program: number) => {
       ports.output.send(Uint8Array.from([0xc0, program]))
@@ -233,6 +253,29 @@ describe('EightBitEditorPage', () => {
     nudge('Drum F0 Pitch', 3)
 
     expect(ports.output.send).not.toHaveBeenCalled()
+  })
+
+  it('sends each voice field as a DX7 parameter change where the firmware offers it', async () => {
+    voiceFields.offered = true
+    const { controlChanges, midi } = setup()
+    await waitFor(() => expect(controlChanges().length).toBeGreaterThan(0))
+
+    expect(screen.getByText(/^Most settings play live/)).toBeTruthy()
+    vi.mocked(midi.sendParameter).mockClear()
+    nudge('Bass Vibrato', 3)
+    expect(vi.mocked(midi.sendParameter).mock.calls).toEqual([
+      [40, 1],
+      [40, 2],
+      [40, 3],
+    ])
+  })
+
+  it('sends no parameter change for a voice field until the firmware offers it', async () => {
+    const { controlChanges, midi } = setup()
+    await waitFor(() => expect(controlChanges().length).toBeGreaterThan(0))
+
+    nudge('Bass Vibrato', 3)
+    expect(midi.sendParameter).not.toHaveBeenCalled()
   })
 
   it('sends nothing to a slot holding a preset of another engine, and says so', async () => {

@@ -8,6 +8,7 @@ const nothing = {
   bitcrush: false,
   effectControllers: false,
   effectOrder: false,
+  eightBitParameterChanges: false,
   knobChoices: false,
   libraryBankRead: false,
   liveEffectsRead: false,
@@ -253,6 +254,12 @@ describe('resolveFirmwareProfile', () => {
       soundControls: true,
     })
     expect(fm1Va('FM-1_103').capabilities.algorithmControl).toBe(true)
+  })
+
+  it('sends no 8-Bit parameter changes on any release until a hardware run confirms them', () => {
+    for (const identity of ['FM-1_096', 'FM-1_102', 'FM-1_199']) {
+      expect(fm1Va(identity).capabilities.eightBitParameterChanges).toBe(false)
+    }
   })
 
   it('plays Bitcrush and knob choices on FM-1+VA from FM-1_096, which added them', () => {

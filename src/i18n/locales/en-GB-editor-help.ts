@@ -432,6 +432,8 @@ export default {
     initPatch: 'Init patch',
     initPatchHelp: 'The FM1’s own blank 8-Bit preset. Effects switch off.',
     live: 'The Envelope, LFO, and effects play live. Everything else is heard once the patch is written to the FM1.',
+    liveVoice:
+      'Most settings play live. Each part’s Wave, Duty sequence, and Arpeggio, and the Key, are heard once the patch is written to the FM1.',
     noFirmware:
       'Live playback needs Baud Girl’s FM-1_096 or later and MIDI on. Until then, changes are heard once the patch is written to the FM1.',
   },

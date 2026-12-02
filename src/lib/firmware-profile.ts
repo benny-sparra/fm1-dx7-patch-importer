@@ -51,6 +51,11 @@ export type EffectControllerBase = 0 | 70
  * - `algorithmControl`: FM-1+VA's CC 58, an FM preset's Algorithm, among those Control Changes
  *   (docs/fm1-research.md, "FM-1_102 checked in an emulator").
  * - `bitcrush`: Bitcrush and the effect order, mapped on the release that added Bitcrush.
+ * - `eightBitParameterChanges`: the 8-Bit editor sends each voice field it changes as the DX7
+ *   parameter change of the edit-buffer byte the field lives in, which FM-1+VA plays from the next
+ *   note as an unsaved edit. Checked only in an emulator on `FM-1_102` (docs/fm1-research.md,
+ *   "Every 8-Bit voice field through a DX7 parameter change"), so no family lists it until a
+ *   hardware run (D2) confirms it.
  * - `knobChoices`: what KNOB1–4 play on FM-1+VA's Preset knob bank.
  * - `programChanges`: a slot's Program Change, which selects its stored preset. M-VAVE's Official
  *   Open takes it on a DX7 track as replacing the track's voice with a built-in sound.
@@ -96,6 +101,7 @@ type FirmwareCapability =
   | 'bitcrush'
   | 'effectControllers'
   | 'effectOrder'
+  | 'eightBitParameterChanges'
   | 'knobChoices'
   | 'libraryBankRead'
   | 'liveEffectsRead'
@@ -292,6 +298,7 @@ export function resolveFirmwareProfile(firmware: Fm1Firmware): FirmwareProfile {
       bitcrush: from(capabilities.bitcrush),
       effectControllers: from(capabilities.effectControllers),
       effectOrder: from(capabilities.effectOrder),
+      eightBitParameterChanges: from(capabilities.eightBitParameterChanges),
       knobChoices: from(capabilities.knobChoices),
       libraryBankRead: from(capabilities.libraryBankRead),
       liveEffectsRead: from(capabilities.liveEffectsRead),
