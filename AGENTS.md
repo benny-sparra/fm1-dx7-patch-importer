@@ -260,7 +260,7 @@ open everything an earlier release could have saved.
   monitoring, because a release has few enough FM1s on it to single one out.
 - What each firmware can take is its profile in `src/lib/firmware-profile.ts`, and nowhere else:
   `resolveFirmwareProfile` gives its family, its capabilities (`bankDumps`, `singleVoiceDumps`, `presetRead`,
-  `presetWrite`, `soundControls`, `algorithmControl`, `bitcrush`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
+  `presetWrite`, `soundControls`, `algorithmControl`, `bitcrush`, `eightBitParameterChanges`, `knobChoices`, `programChanges`, `selectedVoiceEdits`,
   `multitimbral`, `effectControllers`, `presetEffects`, `sharedEffects`), where its effect controllers start
   (`effectControllerBase`), and its preset write timing. A family
   lists the first release with each capability, or a range ending `before` the release that took
@@ -1375,7 +1375,11 @@ npm run build`, since `resolveSentryRelease` puts it in the entry. A local build
   share their session (`Fm1VaEditorSession`, given the engine's rows) and the Envelope and LFO rows
   (`src/lib/fm1-va-shared-rows.ts`), which keep the same bytes on every engine. While live it sends
   only the Envelope's, the LFO's, and the effects' controllers, since no other controller reaches
-  an 8-Bit preset; the page says the rest is heard once the patch is written. The Key row's value
+  an 8-Bit preset; the page says the rest is heard once the patch is written. Where the profile
+  offers `eightBitParameterChanges` it also sends each voice field it changes as the DX7 parameter
+  change of its edit-buffer byte, the whole byte with its other bits as the voice keeps them
+  (`eightBitParameterChanges`), which fm1-emu played from the next note on `FM-1_102`. No family
+  lists it until a hardware run (D2) confirms it; the record's fields have no parameter. The Key row's value
   carries the record's mark as well as the Key (`eightBitKeyMarked`), because the FM1 does more on a
   preset's first Key: `eightBitKeyChoice` gives the Scale, Voicing, Lead Follows, Accidentals, and
   each part's Chord and Pattern it sets from the Arpeggio (`CH_ARP_KEYED`), applied as one undo

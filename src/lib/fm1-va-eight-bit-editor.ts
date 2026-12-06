@@ -136,8 +136,15 @@ function resolvePart({ e, shift = 0, width }: Part) {
   return { byte: place.byte, shift: place.shift + shift, width: span }
 }
 
+/**
+ * The edit-buffer bytes the rows keep a field in, each a DX7 voice parameter. FM-1+VA plays a
+ * parameter change to one of them from the next note (`eightBitParameterChanges`).
+ */
+const fieldBytes = new Set<number>()
+
 /** A value spread over the parts, the first holding its lowest bits. */
 function voiceField(parts: readonly Part[]) {
+  parts.forEach(({ e }) => fieldBytes.add(e))
   const places = parts.map(resolvePart)
   return {
     read: (voice: Uint8Array) => {
@@ -593,4 +600,33 @@ export function eightBitKeyChoice(
     ...carried,
     ['key', next],
   ]
+}
+
+/** Edit-buffer byte `e` as `voice` packs it. */
+function editBufferByte(voice: Uint8Array, e: number) {
+  const { byte, shift, width } = packedBits(e)
+  return (voice[byte] >> shift) & ((1 << width) - 1)
+}
+
+/**
+ * The DX7 parameter changes that take the FM1's edit buffer from the preset `from` describes to
+ * the one `to` describes, both editor parameters of `voice` and `record`: one for each edit-buffer
+ * byte holding a field whose value differs, carrying the whole byte, its other bits as the voice
+ * keeps them. Without `from`, every such byte. The record's fields, such as each part's Wave and
+ * Arpeggio and the Key, have no parameter and are heard only once the patch is written.
+ */
+export function eightBitParameterChanges(
+  voice: Uint8Array,
+  record: Uint8Array,
+  from: Uint8Array | null,
+  to: Uint8Array,
+): [parameter: number, value: number][] {
+  const after = eightBitFromEditorParameters(voice, record, to).voice
+  const before = from && eightBitFromEditorParameters(voice, record, from).voice
+  return [...fieldBytes]
+    .sort((a, b) => a - b)
+    .flatMap((e): [number, number][] => {
+      const value = editBufferByte(after, e)
+      return before && editBufferByte(before, e) === value ? [] : [[e, value]]
+    })
 }

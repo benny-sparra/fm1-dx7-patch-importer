@@ -1010,6 +1010,34 @@ hardware that disagrees wins.
 | Are the 8-Bit fields where the Device Manager says?                               | **Yes, every one the editor maps.** NES ROCK, and then NES ROCK with every row given a varied value through `fm1-va-eight-bit-editor.ts`'s own writers and stored with `7D 04`, were opened on the FM1's EDIT screens: the top list, Bass, Lead, all twelve drums (seven fields each), both User Arpeggios, LFO, Envelope, and, with the Key Off, both Arpeggio rows. Every value matched what the editor reads, names and signed offsets included.                       |
 | How close can `7D 04` writes be?                                                  | Not answered. Eight writes back to back all landed, but the emulator completes a flash erase or program at once, so this says nothing about an FM1's timing or the crackling FM-1+VA's own page waits for.                                                                                                                                                                                                                                                                |
 
+**Every 8-Bit voice field through a DX7 parameter change (2026-11-29).** The same set-up, NES
+ROCK (097) selected by Program Change. For each edit-buffer byte an 8-Bit row of
+`fm1-va-eight-bit-editor.ts` lives in, parameter change E = _n_ was sent with the field set to its
+top value, 0 or 1, and the middle (the byte's other bits as stored), then the edit buffer was read
+and the audio compared with a run sending the stored value back, the same notes played: one drum
+key (17 + _d_) for a drum field, two overlapping notes and a release for a part (48 and 55 bass,
+84 and 91 lead), all four for the shared rows.
+
+- **Every byte took its value exactly**, past each DX7 parameter's own top included (a drum's
+  Wave 14 in a byte whose parameter stops at 3, Pattern bits above 7): nothing clamped, and no
+  flash erase or program in any run. So the editor's 8-Bit rows can be sent as parameter changes
+  as they are written, the whole E byte with its other bits as read.
+- **Heard at once, from the next note:** every drum's Pitch, Sweep, Decay, Level, Snap, and Wave
+  (drum 1's and 8's Sweep excepted, below), Choke (two drums in group 1: the second cut the
+  first), Drum Decay's three parts, Voicing, Arp Sync, Tone, Tuning, both Note Engine bits, and
+  each part's Arp Speed (the lead's with its Pattern on), Attack, Decay, Sustain, Release,
+  Vibrato, Glide, Sweep, Octave, Level, Mono, and Pattern.
+- **Not shown by these notes:** Scale, Lead Follows, both Chords, and drum 1's and 8's Sweep made
+  no difference even when written with `7D 04` and loaded, so the audio cannot say whether they
+  are live; the byte still took the value. They need notes that use them (Auto-Chord, a Key).
+- The engine keeps no decoded copy of these fields: outside the edit buffer and its packed copy
+  only the same five bytes changed for most of them (Pattern and Drum Decay rebuild tables), so a
+  note reads the edit buffer as it starts.
+- A parameter change itself changed what plays after it, against a run sending none (the same
+  difference whichever field), perhaps by restarting the parts' patterns. Not listened to.
+- The record's fields (each part's Wave, Duty Sequence, and Arpeggio, the User Arpeggios, the Key
+  and Accidentals, Drums Level) have no DX7 parameter, so they stay heard only once written.
+
 The 8-Bit field check moves those rows of `fm1-va-editing-reference.md` from **L** to Likely,
 checked in an emulator. The 8-Bit EDIT screen has no Drums Level row; record byte 2 stays as the
 hardware run on `FM-1_097` found it. A real FM1 starts with its stored Globe settings, which the
