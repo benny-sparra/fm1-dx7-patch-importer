@@ -1062,8 +1062,10 @@ until 2026-10-03; it now names the 900s as Felucca (`classifyFm1Firmware`) and s
 **USB identity and port. Likely.** A composite device, vendor `1209` (pid.codes), product
 `0001`, manufacturer "Hügelton Instruments", product "Felucca", with Audio Control, MIDI
 Streaming, and a CDC serial port. Its protocol notes say the MIDI port is named "Felucca", so
-`resolveMidiPortSelection` picks it only as the first port without an instrument name, not by
-preference. Which name each operating system shows has not been seen.
+`resolveMidiPortSelection` prefers a port with Felucca in its name, as it does one named for the
+FM1. Which name each operating system shows has not been seen: one that leaves Felucca out, as
+macOS does with the stock FM1's name, is picked only as the first port without an instrument
+name.
 
 **What it does with the editor's MIDI. Likely: notes and a fixed set of controllers; no SysEx.**
 This changed after 0.9: 0.8 and 0.9 acted only on Note On and Note Off. v1.5.1 acts on more

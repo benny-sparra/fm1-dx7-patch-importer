@@ -180,7 +180,8 @@ open everything an earlier release could have saved.
   message and F7 closes it. Keep damaged banks in file order and leave checksum/seven-bit validation
   to `parseDx7Bank`.
 - When MIDI chooses a port automatically, prefer a port named for the FM-1 (Linux lists
-  `FM-1 MIDI 1`; macOS only `USB Composite Device`) or the SMK-37 (`SMK`), and among those one
+  `FM-1 MIDI 1`; macOS only `USB Composite Device`), an FM1 on Felucca or a firmware built on it
+  (`Felucca`, its USB product name), or the SMK-37 (`SMK`), and among those one
   named Private, since only the SMK-37's `SMK-37 Pro-Private` answers the identity query, not
   `-Master` or `Port 3`; then skip ports every system lists without an
   instrument, such as ALSA's Midi Through, unless nothing else is available. Match them by name in
