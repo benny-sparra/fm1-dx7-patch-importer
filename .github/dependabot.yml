@@ -12,6 +12,11 @@ updates:
     # Security updates are not delayed.
     cooldown:
       default-days: 7
+    ignore:
+      # Playwright 1.65.1's Firefox 159 crashes the page in the effects and firmware photo journeys,
+      # on Linux CI and macOS alike (PR 614). Let a later release prove itself in CI.
+      - dependency-name: '@playwright/test'
+        versions: ['1.65.0', '1.65.1']
     groups:
       production-minor-and-patch:
         dependency-type: production
