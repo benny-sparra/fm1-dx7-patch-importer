@@ -95,8 +95,12 @@ test('keeps a card’s other links in a menu that closes on Escape and when anot
 })
 
 test('hides the Latest strip’s list with its eye button, and keeps it hidden on reload', async ({
+  browserName,
   page,
 }) => {
+  // Loading the page and reloading it take about ten seconds each in CI's Linux Firefox, as the
+  // photo journey below explains, so this ran past the 30 s limit once the page grew (PR 617).
+  test.slow(browserName === 'firefox', 'Firefox in CI paints the firmware page slowly')
   await page.goto('/firmware/')
   const list = page.locator('.firmware-latest-list')
 
