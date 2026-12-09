@@ -15,7 +15,7 @@ export function degauss(screen: HTMLElement | null) {
   document.querySelector('.degauss')?.remove()
   // Removed and read back first, so a degauss part-way through starts its shudder again.
   delete screen.dataset.degauss
-  void screen.offsetWidth
+  screen.getBoundingClientRect()
   screen.dataset.degauss = ''
   const blotches = document.createElement('div')
   blotches.className = 'degauss'
