@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/i18n'
@@ -158,8 +157,6 @@ describe('the algorithm pulse', () => {
   })
 
   it('does not pulse for a change of feedback alone', async () => {
-    const user = userEvent.setup()
-    void user
     const { rerender } = render(panel(3))
 
     rerender(<AlgorithmPanel {...panel(3).props} feedback={5} />)
