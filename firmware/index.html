@@ -104,6 +104,11 @@
         <circle cx="12" cy="12" r="10" />
         <path d="M12 6v6l4 2" />
       </symbol>
+      <symbol id="icon-warning" viewBox="0 0 24 24">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </symbol>
       <symbol id="icon-synths" viewBox="0 0 24 24">
         <rect width="20" height="16" x="2" y="4" rx="2" />
         <path d="M6 8h4" />
@@ -519,6 +524,26 @@
             <canvas class="firmware-showcase-canvas crt-inset" height="200" width="280"></canvas>
           </figure>
         </div>
+
+        <!-- M-VAVE's notice of 10 November 2026 (docs/fm1-research.md, "Two flash chips"). -->
+        <p
+          class="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          <svg aria-hidden="true" class="firmware-icon mt-0.5" height="16" width="16">
+            <use href="#icon-warning" />
+          </svg>
+          <span
+            >Some FM1s have a newer flash chip: check a third-party firmware supports it, or saves
+            may be lost.
+            <a
+              class="underline"
+              href="https://forum.m-vave.com/topic/89"
+              rel="noopener"
+              target="_blank"
+              >M-VAVE's notice ↗</a
+            ></span
+          >
+        </p>
 
         <!-- M-VAVE's two firmwares and Baud Girl's, in a short strip above the rest. -->
         <div class="firmware-pinned">
