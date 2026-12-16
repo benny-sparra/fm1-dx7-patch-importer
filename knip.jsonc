@@ -7,8 +7,15 @@
     "vite.config.ts",
     "scripts/check-layout-shift.mjs",
     "scripts/capture-readme-screenshots.mjs",
+    // Found through vite.config.ts and firmware/index.html by the Vite plugin, which is off below.
+    "src/firmware-wireframe.ts",
+    "src/test/test-locale.ts",
+    "src/test/web-storage.ts",
   ],
   "project": ["src/**/*.{ts,tsx}", "vite.config.ts", "scripts/**/*.mjs"],
+  // The Vite plugin loads the config in every mode a package script names, and `--mode https` reads
+  // certificates only a developer machine has. The Vitest plugin still reads the same config.
+  "vite": false,
   "ignoreDependencies": [
     // These packages are referenced from CSS, which Knip does not follow in this TypeScript project.
     "@fontsource-variable/doto",
