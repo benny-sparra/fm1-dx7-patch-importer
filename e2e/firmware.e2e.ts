@@ -58,6 +58,9 @@ test('keeps only the cards whose words match the search', async ({ page }) => {
 })
 
 test('says no firmwares were found, and shows them all again on request', async ({ page }) => {
+  // Hiding and showing every card lays the whole page out again, which headless Firefox on a CI
+  // runner no longer finishes within the default 30 seconds.
+  test.slow()
   await page.goto('/firmware/')
   const search = page.getByRole('searchbox', { name: 'Search' })
 
