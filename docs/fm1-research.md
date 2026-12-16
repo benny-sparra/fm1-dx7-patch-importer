@@ -4775,6 +4775,24 @@ If any research code for OTA/update parsing is ever added, keep it physically an
 
 Prefer that it not ship in the production browser bundle at all.
 
+### Two flash chips (M-VAVE notice, 2026-11-10)
+
+Source: M-VAVE's forum, "FM‑1 Third-Party Firmware Flash Compatibility Notice",
+https://forum.m-vave.com/topic/89 (rendered by JavaScript; an automatic translation, read
+2026-12-13). This is M-VAVE's statement, not checked here: **Likely**.
+
+- FM1 production batches use different flash memory chips. The two IDs confirmed so far are
+  `0x856014` (older) and `0xB36014` (newer). The community tool M-Flasher shows a unit's ID under
+  Device Info → Flash Chip.
+- Third-party firmware not adapted to the newer chip may install, boot, and play normally, yet fail
+  to save, lose saved data after a full power-off, or refuse further updates through the standard
+  procedure. A successful install, a normal start, or a "SAVED" message proves nothing.
+- Support has to be in the third-party firmware that runs. Flashing official V15 or V16 first, or
+  using another flashing tool, does not add it.
+
+The firmware page warns of this above its entries. The editor writes no flash itself, so nothing
+it sends changes with the chip.
+
 ---
 
 # 10. Confidence framework
