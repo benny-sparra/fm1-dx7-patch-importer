@@ -34,6 +34,7 @@ export const responsiveImageConfig = [
   { height: 480, source: 'firmware-double-rainbow.webp', width: 480, widths: [460] },
   { height: 720, source: 'firmware-fumi.webp', width: 720, widths: [460] },
   { height: 770, source: 'firmware-melodee.webp', width: 1010, widths: [460] },
+  { height: 720, source: 'firmware-mellodron.webp', width: 720, widths: [460] },
   { height: 480, source: 'firmware-amb-1.webp', width: 480, widths: [460] },
   { height: 480, source: 'firmware-bubba-machine.webp', width: 480, widths: [460] },
   { height: 480, source: 'firmware-ctl-1.webp', width: 480, widths: [460] },
