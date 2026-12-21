@@ -156,7 +156,7 @@ export function FxPresetLibrary({
     bytesEqual(lastSent.effects, effects)
   const ordered = useMemo(() => {
     const collator = new Intl.Collator(i18n.resolvedLanguage, { sensitivity: 'base' })
-    return fxLibrary.presets.toSorted(
+    return [...fxLibrary.presets].sort(
       (left, right) => collator.compare(left.name, right.name) || left.id.localeCompare(right.id),
     )
   }, [fxLibrary.presets, i18n.resolvedLanguage])
