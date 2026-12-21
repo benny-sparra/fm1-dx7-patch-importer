@@ -43,7 +43,7 @@ export function makeMidiLogFile(log: readonly MidiLogEntry[], context: MidiLogFi
     `Exported: ${timestamp}`,
     `Browser: ${context.userAgent}`,
     '',
-    ...log.toReversed().map(formatLogEntry),
+    ...[...log].reverse().map(formatLogEntry),
     '',
   ].join('\n')
   const filename = `fm1-midi-log-${timestamp.slice(0, 19).replaceAll(':', '-')}.txt`

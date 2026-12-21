@@ -87,8 +87,10 @@
     "typescript/no-unnecessary-type-assertion": "off",
     "typescript/no-unnecessary-type-conversion": "off",
     "typescript/prefer-promise-reject-errors": "error",
-    // Function placement and immutable sorting are formatting/style choices in this project.
+    // Function placement is a formatting/style choice in this project.
     "unicorn/consistent-function-scoping": "off",
+    // These rules suggest toSorted and toReversed, which some Web MIDI browsers lack (AGENTS.md).
+    "unicorn/no-array-reverse": "off",
     "unicorn/no-array-sort": "off",
     // IndexedDB request handlers intentionally replace a single event callback.
     "unicorn/prefer-add-event-listener": "off"

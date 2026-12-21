@@ -56,6 +56,10 @@ files when that is clearer.
   variant and its dimensions in its size, so a caller picks a variant such as `danger`,
   `ghostDanger`, or `pressed`, or `bare` to style itself, rather than overriding either through
   `className`.
+- TypeScript's `ES2023` lib types methods some Web MIDI browsers lack, and Vite adds no
+  polyfills. Copy then sort or reverse (`[...list].sort()`), never `toSorted`, `toReversed`,
+  `toSpliced`, or `with`, which need Chrome 110 and Firefox 115: `toSorted` threw in production
+  when the Effects view opened (Sentry FM1-EDITOR-13, 2026-12-21).
 - Prefer small named functions and explicit domain types. Keep state near the behavior that owns it.
 - A component takes only the members of `MidiController` or `PatchLibrary` it reads, as a `Pick`,
   as `MidiPanicButton` does. A parent that passes the controller on takes the intersection of its
