@@ -172,3 +172,31 @@ describe('MidiTransferQueue spacing', () => {
     expect(sent).toEqual(['first', 'second', 'third'])
   })
 })
+
+describe('MidiTransferQueue hold', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps transfers back, including one already waiting out its interval', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+    const queue = new MidiTransferQueue({ minimumIntervalMs: 35 })
+    const sent: string[] = []
+    const first = queue.enqueue(() => {
+      sent.push('first')
+    })
+    await vi.advanceTimersByTimeAsync(35)
+    await first
+    const second = queue.enqueue(() => {
+      sent.push('second')
+    })
+
+    queue.hold(100)
+    await vi.advanceTimersByTimeAsync(99)
+    expect(sent).toEqual(['first'])
+
+    await vi.advanceTimersByTimeAsync(1)
+    await second
+    expect(sent).toEqual(['first', 'second'])
+  })
+})

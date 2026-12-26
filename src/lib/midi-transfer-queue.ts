@@ -38,6 +38,7 @@ export class MidiTransferQueue {
   private queue: QueuedTask[] = []
   private running = false
   private lastRunAt = 0
+  private heldUntil = 0
 
   constructor({ minimumIntervalMs = 0 }: MidiTransferQueueOptions = {}) {
     this.minimumIntervalMs = Math.max(0, minimumIntervalMs)
@@ -70,6 +71,11 @@ export class MidiTransferQueue {
     })
   }
 
+  /** Keeps waiting transfers back while the device takes something sent outside the queue. */
+  hold(durationMs: number) {
+    this.heldUntil = Math.max(this.heldUntil, performance.now() + durationMs)
+  }
+
   clear(reason = 'MIDI transfer queue was cleared.') {
     const error = new MidiTransferCancelledError(reason)
     this.queue.splice(0).forEach((task) => task.reject(error))
@@ -93,19 +99,17 @@ export class MidiTransferQueue {
     this.running = true
 
     while (this.queue.length > 0) {
-      const elapsed = performance.now() - this.lastRunAt
+      const now = performance.now()
       const interval = Math.max(0, this.queue[0].minimumIntervalMs ?? this.minimumIntervalMs)
-      const delay = interval - elapsed
+      const delay = Math.max(this.lastRunAt + interval, this.heldUntil) - now
 
       if (delay > 0) {
         await new Promise((resolve) => window.setTimeout(resolve, delay))
+        // A hold or a cancellation may have arrived while waiting.
+        continue
       }
 
-      const task = this.queue.shift()
-
-      if (!task) {
-        break
-      }
+      const task = this.queue.shift()!
 
       try {
         await task.run()
