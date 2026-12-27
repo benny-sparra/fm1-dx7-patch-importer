@@ -61,6 +61,10 @@ export const responsiveImageConfig = [
   { height: 720, source: 'firmware-koi.webp', width: 720, widths: [460] },
   { height: 477, source: 'fm1-synth.webp', width: 500, widths: [240, 360] },
   { height: 476, source: 'fm1-va-bank-screen.webp', width: 500, widths: [240, 360] },
+  { height: 720, source: 'firmware-om-1.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-om-2.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-theremin-files.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-ghost-beat.webp', width: 720, widths: [460] },
 ]
 
 export const generatedImageDirectory = 'src/assets/generated'
