@@ -3165,6 +3165,26 @@ the next read differed only at that parameter. So the read returns the selected 
 buffer with its unsaved edits. This is **Likely**, checked in an emulator, and not approved for
 an FM1: docs/v16-voice-readback-validation.md plans the approval and the hardware run.
 
+**A voice sent right behind a Program Change (2026-12-28, issue 654).** On stock V16, a single-voice
+dump that follows a Program Change too closely lands on the preset selected before. sezuan found
+this on their own FM1 and stopped it by holding the dump back 100 ms. The emulator agrees
+(`3e94cf0`, stock `FM-1_016`, everything on channel 1 over USB; **Likely**, checked in an
+emulator):
+
+| Dump sent after the Program Change | What the emulator did                                                                                                                                                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 ms                               | In 7 of 10 runs, started at different moments, the dump missed the new preset, which kept its own voice. Selecting the old preset again showed the dump there. A dump after a Program Change to the preset already selected landed right. |
+| 4–9 ms                             | Landed or missed depending on the moment, and missed a little later with eight notes held.                                                                                                                                                |
+| 10 ms or more                      | Landed on the new preset in every run.                                                                                                                                                                                                    |
+| 100 ms                             | Landed in all six runs at different moments with eight notes held, and in six more the old preset kept its own voice.                                                                                                                     |
+
+The screen's transfers took their hardware time (`FM1_LCD_TIMED=1`) in most of these runs, and
+runs at 1, 20, and 100 ms with the emulator's measured CPU timing (`FM1_STRICT=1`) agreed. Eight
+Program Changes 30, 60, or 150 ms apart, with a dump 100 ms after each unless the next came first,
+ended on the last preset with its own dump. The emulator's timing is not the FM1's, so 10 ms is not
+a safe value for hardware. The editor waits 100 ms, the value from sezuan's run; the editor's own
+wait **needs a hardware test**.
+
 **How to repeat it.** `cargo build --release -p fm1-live` in a checkout, then
 `fm1-live --fwsc FM-1_016.fwsc --usb --midi none --shot 3000` with
 `FM1_USB_SEND='2000:<hex>'` (USB), `FM1_BENCH_KEYS='2000:m<hex>'` (TRS jack) or key and knob

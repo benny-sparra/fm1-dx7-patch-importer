@@ -104,8 +104,8 @@ const outputChangedMessage = 'Queued MIDI messages were dropped because the MIDI
  * interval; a patch goes as fast as the FM1 takes it (docs/fm1-va-compatibility-tests.md, test 7c).
  */
 const patchParameterIntervalMs = 0
-// The FM1 applies a Program Change after it arrives. A reporter's V16 lost voices sent straight
-// after one and kept them 100 ms later.
+// The FM1 applies a Program Change after it arrives. sezuan's V16 (issue 654) lost voices sent
+// straight after one and kept them 100 ms later.
 const programChangeSettleMs = 100
 const voiceTransferGroup = 'voice'
 

@@ -587,8 +587,9 @@ open everything an earlier release could have saved.
 - A Program Change goes straight to the port, and the FM1 applies it after it arrives, so a voice
   sent right behind it lands on the preset selected before, and the slot then loads over it (issue
   654, V16). `sendProgramChange` holds the transfer queue for `programChangeSettleMs` (100 ms,
-  from the reporter's run) and drops a voice still waiting from the selection before. Anything else
-  that must follow a Program Change goes through that queue.
+  from sezuan's run on their own FM1, and checked in an emulator: docs/fm1-research.md, "A voice
+  sent right behind a Program Change") and drops a voice still waiting from the selection before.
+  Anything else that must follow a Program Change goes through that queue.
 - Clicking a slot in banks A–D sends its Program Change, then the library's voice and effects to
   the edit buffer, because the FM1's stored preset may not match the library and the app cannot
   read it back. Only without SysEx does the click fall back to the Program Change and effects. The
