@@ -66,6 +66,7 @@ export const responsiveImageConfig = [
   { height: 720, source: 'firmware-theremin-files.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-ghost-beat.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-seed.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-hexambient.webp', width: 720, widths: [460] },
 ]
 
 export const generatedImageDirectory = 'src/assets/generated'
