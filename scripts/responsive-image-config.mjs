@@ -70,6 +70,7 @@ export const responsiveImageConfig = [
   { height: 720, source: 'firmware-hexambient.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-tumble.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-vector.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-sologan.webp', width: 720, widths: [460] },
 ]
 
 export const generatedImageDirectory = 'src/assets/generated'
