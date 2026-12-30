@@ -104,6 +104,10 @@ const outputChangedMessage = 'Queued MIDI messages were dropped because the MIDI
  * interval; a patch goes as fast as the FM1 takes it (docs/fm1-va-compatibility-tests.md, test 7c).
  */
 const patchParameterIntervalMs = 0
+// The FM1 applies a Program Change after it arrives. sezuan's V16 (issue 654) lost voices sent
+// straight after one and kept them 100 ms later.
+const programChangeSettleMs = 100
+const voiceTransferGroup = 'voice'
 
 /** How long to wait for the FM1 to answer the identity query, and how often to ask. */
 const identityReplyTimeoutMs = 1000
@@ -612,7 +616,7 @@ export function useMidi() {
         transferQueue.enqueue(
           () => sendFm1Parameter(output, parameter, value),
           `parameter-${parameter}`,
-          { minimumIntervalMs: patchParameterIntervalMs },
+          { group: voiceTransferGroup, minimumIntervalMs: patchParameterIntervalMs },
         ),
       )
       return Promise.all(transfers)
@@ -709,7 +713,9 @@ export function useMidi() {
               : 'To store it, open SAVE on the FM1 from a voice editing page, such as OSC, and choose Preset.'
 
       return transferQueue
-        .enqueue(() => sendDx7Voice(selectedOutput, channel, voice))
+        .enqueue(() => sendDx7Voice(selectedOutput, channel, voice), undefined, {
+          group: voiceTransferGroup,
+        })
         .then(() => {
           appendLog(makeLogEntry('out', `Sent ${voice.name}. ${storeHint}`, message))
           return true
@@ -745,6 +751,10 @@ export function useMidi() {
       try {
         const message = makeFm1ProgramChangeMessage(program, channel)
         sendFm1ProgramChange(selectedOutput, channel, program)
+        // A voice still waiting belongs to the preset selected before, and one sent while the FM1
+        // is still loading the new preset lands on the old one (issue 654).
+        transferQueue.clearGroup(voiceTransferGroup, 'Another FM1 program was selected.')
+        transferQueue.hold(programChangeSettleMs)
         appendLog(
           makeLogEntry('out', `Selected FM1 program ${program} on channel ${channel}.`, message),
         )
@@ -754,7 +764,7 @@ export function useMidi() {
         return false
       }
     },
-    [appendLog, channel, selectedOutput],
+    [appendLog, channel, selectedOutput, transferQueue],
   )
 
   const sendParameter = useCallback(

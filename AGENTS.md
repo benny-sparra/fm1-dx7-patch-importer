@@ -584,6 +584,12 @@ open everything an earlier release could have saved.
   ALGORITHM. Where the profile's `presetWrite` allows the preset write (FM-1+VA from `FM-1_079`),
   **Send to FM1** sends no DX7 bank: it opens the write dialog for the one bank (`sendBank`), which
   chooses the FM1 bank in the app and writes only the presets that differ, effects included.
+- A Program Change goes straight to the port, and the FM1 applies it after it arrives, so a voice
+  sent right behind it lands on the preset selected before, and the slot then loads over it (issue
+  654, V16). `sendProgramChange` holds the transfer queue for `programChangeSettleMs` (100 ms,
+  from sezuan's run on their own FM1, and checked in an emulator: docs/fm1-research.md, "A voice
+  sent right behind a Program Change") and drops a voice still waiting from the selection before.
+  Anything else that must follow a Program Change goes through that queue.
 - Clicking a slot in banks A–D sends its Program Change, then the library's voice and effects to
   the edit buffer, because the FM1's stored preset may not match the library and the app cannot
   read it back. Only without SysEx does the click fall back to the Program Change and effects. The

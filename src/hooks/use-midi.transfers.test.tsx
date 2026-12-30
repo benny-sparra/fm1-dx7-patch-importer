@@ -176,6 +176,45 @@ describe('useMidi program selection', () => {
   })
 })
 
+describe('useMidi a voice sent after a Program Change', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits for the FM1 to take the Program Change', async () => {
+    const { output, result } = await connectMvaveFm1()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+
+    result.current.sendProgramChange(1)
+    const sending = result.current.sendVoice(voice)
+    await vi.advanceTimersByTimeAsync(99)
+    expect(output.sendSysex).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(sending).resolves.toBe(true)
+    expect(output.sendSysex).toHaveBeenCalledOnce()
+  })
+
+  it('drops a waiting voice when another program is selected', async () => {
+    const { output, result } = await connectMvaveFm1()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] })
+    const next = makeDemoVoices()[1]
+
+    result.current.sendProgramChange(1)
+    const dropped = result.current.sendVoice(voice)
+    result.current.sendProgramChange(2)
+    const sending = result.current.sendVoice(next)
+    await vi.advanceTimersByTimeAsync(100)
+
+    await expect(dropped).resolves.toBe(false)
+    await expect(sending).resolves.toBe(true)
+    expect(output.sendSysex).toHaveBeenCalledExactlyOnceWith(
+      0x43,
+      makeDx7SingleVoicePayload(next, 1),
+    )
+  })
+})
+
 describe('useMidi live parameter writes', () => {
   it('refuses a parameter value outside its range without queuing it', async () => {
     const { output, result } = await connectOutput()
