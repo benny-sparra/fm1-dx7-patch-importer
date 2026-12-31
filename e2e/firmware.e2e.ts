@@ -77,8 +77,12 @@ test('says no firmwares were found, and shows them all again on request', async 
 })
 
 test('keeps a card’s other links in a menu that closes on Escape and when another opens', async ({
+  browserName,
   page,
 }) => {
+  // Opening two menus and checking them ran past the 30 s limit in CI's Linux Firefox once the page
+  // held 850 firmwares (PR 690), as the Latest strip's journey below did.
+  test.slow(browserName === 'firefox', 'Firefox in CI paints the firmware page slowly')
   await page.goto('/firmware/')
   const aisling = page.locator('#aisling')
   const source = aisling.getByRole('link', { name: 'Source ↗' })
