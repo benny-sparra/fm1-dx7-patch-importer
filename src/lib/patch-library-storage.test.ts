@@ -973,6 +973,24 @@ describe('opening browser storage', () => {
     })
   })
 
+  it('reports an upgrade the browser aborted before its event ran, without throwing', async () => {
+    const fake = installIndexedDb()
+    const loading = loadStoredPatchLibrary()
+
+    // WebKit clears the result when it loses the database, with the upgrade event still queued.
+    Object.assign(fake.openRequest, {
+      error: new DOMException('The connection was lost.', 'AbortError'),
+      result: undefined,
+    })
+    expect(() => fake.openRequest.onupgradeneeded?.()).not.toThrow()
+
+    await expect(loading).rejects.toMatchObject({
+      code: 'unavailable',
+      technicalMessage: 'AbortError: The connection was lost.',
+    })
+    expect(fake.database.createObjectStore).not.toHaveBeenCalled()
+  })
+
   it('closes a database that opens after it was reported blocked, without reading it', async () => {
     const fake = installIndexedDb({ version: 5 })
     const loading = loadStoredPatchLibrary()

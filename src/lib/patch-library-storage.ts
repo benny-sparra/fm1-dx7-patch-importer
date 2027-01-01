@@ -143,6 +143,12 @@ export function openDatabase() {
     // The request is still pending while blocked, and reading its `error` then throws.
     request.onblocked = () => fail('Browser storage is blocked by another open tab.')
     request.onupgradeneeded = () => {
+      // WebKit clears the result when it aborts the upgrade, as on losing its storage process, while
+      // this event is still queued. Nothing can be created then, and the next load starts again.
+      if (!request.result) {
+        fail('Browser storage could not be opened.', request.error)
+        return
+      }
       if (!request.result.objectStoreNames.contains(workspaceStoreName)) {
         request.result.createObjectStore(workspaceStoreName)
       }
