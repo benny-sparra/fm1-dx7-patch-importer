@@ -73,6 +73,7 @@ export const responsiveImageConfig = [
   { height: 720, source: 'firmware-sologan.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-hunt.webp', width: 720, widths: [460] },
   { height: 720, source: 'firmware-slow-slip.webp', width: 720, widths: [460] },
+  { height: 720, source: 'firmware-groove-atlas.webp', width: 720, widths: [460] },
 ]
 
 export const generatedImageDirectory = 'src/assets/generated'
